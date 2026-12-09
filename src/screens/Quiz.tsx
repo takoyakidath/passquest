@@ -1,4 +1,5 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
+import { choiceOrder, explainSearchUrl } from '../choices'
 import { BY_ID, CHOICE_LABELS, FIELDS, shuffle } from '../data'
 import type { Session } from '../storage'
 import { pct, QuestionBody, TopBar } from '../ui'
@@ -22,12 +23,21 @@ function sessionMaxCombo(s: Session) {
 
 export function Quiz(props: {
   session: Session
+  shuffleChoices: boolean
+  bookmarked: boolean
+  onBookmark: () => void
   onAnswer: (choice: number) => void
   onNext: () => void
   onQuit: () => void
 }) {
   const { session, onAnswer, onNext } = props
   const q = BY_ID.get(session.ids[session.index])!
+  /** 表示順 → 元の選択肢番号 */
+  const order = useMemo(
+    () => choiceOrder(q.id, session.startedAt, props.shuffleChoices),
+    [q.id, session.startedAt, props.shuffleChoices],
+  )
+  const label = (original: number) => CHOICE_LABELS[order.indexOf(original)]
   const chosen = session.answers[session.index]
   const answered = chosen !== null
   const isLast = session.index + 1 >= session.ids.length
@@ -37,13 +47,13 @@ export function Quiz(props: {
     (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       const n = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'abcd'.indexOf(e.key.toLowerCase())
-      if (!answered && n >= 0 && e.key.length === 1) onAnswer(n)
+      if (!answered && n >= 0 && e.key.length === 1) onAnswer(order[n])
       else if (answered && (e.key === 'Enter' || e.key === 'ArrowRight' || e.key === ' ')) {
         e.preventDefault()
         onNext()
       }
     },
-    [answered, onAnswer, onNext],
+    [answered, onAnswer, onNext, order],
   )
   useEffect(() => {
     window.addEventListener('keydown', onKey)
@@ -73,12 +83,20 @@ export function Quiz(props: {
             <div className="progress-bar" style={{ width: `${progress}%` }} />
           </div>
         </div>
+        <button
+          className={`icon bookmark ${props.bookmarked ? 'on' : ''}`}
+          onClick={props.onBookmark}
+          aria-pressed={props.bookmarked}
+          aria-label={props.bookmarked ? 'ブックマークを外す' : 'ブックマークする'}
+        >
+          {props.bookmarked ? '★' : '☆'}
+        </button>
       </header>
 
       <QuestionBody q={q} />
 
       <ol className="choices">
-        {q.choices.map((c, i) => {
+        {order.map((i, pos) => {
           let state = ''
           if (answered) {
             if (i === q.answer) state = 'correct'
@@ -88,8 +106,8 @@ export function Quiz(props: {
           return (
             <li key={i}>
               <button className={`choice ${state}`} disabled={answered} onClick={() => onAnswer(i)}>
-                <span className="choice-label">{CHOICE_LABELS[i]}</span>
-                <span className="choice-text">{c}</span>
+                <span className="choice-label">{CHOICE_LABELS[pos]}</span>
+                <span className="choice-text">{q.choices[i]}</span>
               </button>
             </li>
           )
@@ -103,10 +121,15 @@ export function Quiz(props: {
             <span className="xp-gain">+{gain} XP</span>
           </div>
           <span>
-            正解は「{CHOICE_LABELS[q.answer]}」
-            {chosen !== q.answer && `（あなたの解答：${CHOICE_LABELS[chosen]}）`}
+            正解は「{label(q.answer)}」
+            {chosen !== q.answer && `（あなたの解答：${label(chosen)}）`}
           </span>
-          <span className="muted small">解説は未収録です。</span>
+          <span className="muted small">
+            解説は未収録です。
+            <a href={explainSearchUrl(q.exam, q.no)} target="_blank" rel="noreferrer">
+              解説を検索
+            </a>
+          </span>
         </div>
       )}
 
@@ -183,12 +206,13 @@ export function Result(props: { session: Session; onRetry: (ids: string[]) => vo
                 </div>
                 <p className="wrong-q">{q.question}</p>
                 <p className="small">
-                  正解：{CHOICE_LABELS[q.answer]} {q.choices[q.answer]}
+                  正解：{q.choices[q.answer]}
                   <br />
-                  <span className="muted">
-                    あなた：{CHOICE_LABELS[a!]} {q.choices[a!]}
-                  </span>
+                  <span className="muted">あなた：{q.choices[a!]}</span>
                 </p>
+                <a className="small" href={explainSearchUrl(q.exam, q.no)} target="_blank" rel="noreferrer">
+                  解説を検索
+                </a>
               </li>
             ))}
           </ul>

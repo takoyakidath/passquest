@@ -1,38 +1,52 @@
-import { BY_ID, EXAMS, FIELDS, OFFICIAL_URL, QUESTIONS, type Field } from '../data'
-import { ACHIEVEMENTS, currentStreak, examCleared, levelInfo, type GameState } from '../game'
+import { useMemo, useState } from 'react'
+import { EXAMS, FIELDS, OFFICIAL_URL, QUESTIONS, type Field } from '../data'
+import { ACHIEVEMENTS, currentStreak, dayKey, examCleared, levelInfo, type GameState } from '../game'
 import type { History, Session } from '../storage'
-import { TERM_QUESTIONS } from '../typing'
-import { pct, TopBar } from '../ui'
-import { answeredCount, isFinished, sessionCorrect } from './Quiz'
+import { TopBar } from '../ui'
+import { answeredCount, isFinished } from './Quiz'
 
 export function Home(props: {
-  history: History
   game: GameState
   session: Session | null
-  reviewCount: number
+  counts: { review: number; due: number; unseen: number; bookmarks: number }
+  hasMock: boolean
   onResume: () => void
   onExams: () => void
   onFields: () => void
   onRandom: () => void
   onReview: () => void
+  onDue: () => void
+  onUnseen: () => void
+  onBookmarks: () => void
+  onMock: () => void
   onRecall: () => void
   onCopy: () => void
+  onSearch: () => void
+  onStats: () => void
   onAchievements: () => void
-  onReset: () => void
+  onSettings: () => void
 }) {
-  const { history, game, session, reviewCount } = props
-  const records = Object.entries(history).filter(([id]) => BY_ID.has(id))
-  const attempts = records.reduce((s, [, r]) => s + r.attempts, 0)
-  const correct = records.reduce((s, [, r]) => s + r.correct, 0)
+  const { game, session, counts } = props
   const unfinished = session && !isFinished(session)
   const lv = levelInfo(game.xp)
   const streak = currentStreak(game)
+  const today = game.daily[dayKey()]
 
   return (
     <main className="page">
       <header className="home-head">
-        <h1>PassQuest</h1>
-        <p className="sub">ITパスポート 公開問題 {QUESTIONS.length}問</p>
+        <div>
+          <h1>PassQuest</h1>
+          <p className="sub">ITパスポート 公開問題 {QUESTIONS.length}問</p>
+        </div>
+        <button className="icon" onClick={props.onSettings} aria-label="設定">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
+            />
+          </svg>
+        </button>
       </header>
 
       <section className="level-card" aria-label="レベル">
@@ -47,19 +61,24 @@ export function Home(props: {
         </div>
         <div className="level-meta">
           <span>次のレベルまで {lv.need - lv.into} XP</span>
-          <span>累計 {game.xp} XP</span>
+          <span>今日 {today?.n ?? 0}問</span>
         </div>
       </section>
 
-      {session && (
+      {session && unfinished && (
         <button className="resume" onClick={props.onResume}>
-          <span className="resume-label">{unfinished ? '続きから' : '前回の結果'}</span>
+          <span className="resume-label">続きから</span>
           <span className="resume-title">{session.title}</span>
           <span className="resume-meta">
-            {unfinished
-              ? `${answeredCount(session)} / ${session.ids.length} 問 解答済み`
-              : `${session.ids.length}問中 ${sessionCorrect(session)}問 正解`}
+            {answeredCount(session)} / {session.ids.length} 問 解答済み
           </span>
+        </button>
+      )}
+      {!unfinished && counts.due > 0 && (
+        <button className="resume" onClick={props.onDue}>
+          <span className="resume-label">今日の復習</span>
+          <span className="resume-title">{counts.due}問 が復習のタイミングです</span>
+          <span className="resume-meta">間をあけて解き直すと記憶に残りやすくなります</span>
         </button>
       )}
 
@@ -69,10 +88,34 @@ export function Home(props: {
         <ModeButton title="分野別" desc="3分野から選ぶ" onClick={props.onFields} />
         <ModeButton title="ランダム10問" desc={`全${QUESTIONS.length}問から`} onClick={props.onRandom} />
         <ModeButton
+          title="未解答から10問"
+          desc={counts.unseen > 0 ? `まだ解いていない ${counts.unseen}問` : '全問解答済み'}
+          disabled={counts.unseen === 0}
+          onClick={props.onUnseen}
+        />
+        <ModeButton
+          title="今日の復習"
+          desc={counts.due > 0 ? `復習日が来た ${counts.due}問` : '今日の復習は完了'}
+          disabled={counts.due === 0}
+          onClick={props.onDue}
+        />
+        <ModeButton
           title="間違い復習"
-          desc={reviewCount > 0 ? `間違えた ${reviewCount}問` : '間違えた問題はなし'}
-          disabled={reviewCount === 0}
+          desc={counts.review > 0 ? `直近で間違えた ${counts.review}問` : '間違えた問題はなし'}
+          disabled={counts.review === 0}
           onClick={props.onReview}
+        />
+        <ModeButton
+          title="ブックマーク"
+          desc={counts.bookmarks > 0 ? `☆を付けた ${counts.bookmarks}問` : '問題画面の☆で追加'}
+          disabled={counts.bookmarks === 0}
+          onClick={props.onBookmarks}
+        />
+        <ModeButton
+          title="模擬試験"
+          desc="本番形式 100問・120分"
+          meta={props.hasMock ? '受験中' : game.mocks.length > 0 ? `前回 ${game.mocks[game.mocks.length - 1].score}点` : undefined}
+          onClick={props.onMock}
         />
       </section>
 
@@ -80,48 +123,40 @@ export function Home(props: {
       <section className="modes">
         <ModeButton
           title="用語タイピング"
-          desc={`問題文から用語を思い出して打つ（${TERM_QUESTIONS.length}問から10問）`}
+          desc="問題文から用語を思い出して打つ"
           meta={game.best.recall > 0 ? `ベスト ${game.best.recall}点` : undefined}
           onClick={props.onRecall}
         />
         <ModeButton
           title="写して打つ"
-          desc="表示された用語を60秒で打てるだけ"
+          desc="用語を60秒で打てるだけ"
           meta={game.best.copy > 0 ? `ベスト ${game.best.copy}文字` : undefined}
           onClick={props.onCopy}
         />
       </section>
 
-      <button className="row achievements-row" onClick={props.onAchievements}>
-        <span className="row-title">実績</span>
-        <span className="row-meta">
-          {game.unlocked.length} / {ACHIEVEMENTS.length} 解除 ・ 最大 {game.maxCombo} コンボ ・ 最長 {game.maxStreak}日連続
-        </span>
-      </button>
-
-      <section className="stats">
-        <h2>これまでの成績</h2>
-        <div className="stat-row">
-          <Stat label="解いた問題" value={`${records.length}`} unit={`/ ${QUESTIONS.length}`} />
-          <Stat label="正答率" value={pct(correct, attempts)} unit={`${attempts}回中`} />
-        </div>
-        <table className="field-table">
-          <tbody>
-            {FIELDS.map((f) => {
-              const rs = records.filter(([id]) => BY_ID.get(id)!.field === f)
-              const a = rs.reduce((s, [, r]) => s + r.attempts, 0)
-              const c = rs.reduce((s, [, r]) => s + r.correct, 0)
-              return (
-                <tr key={f}>
-                  <th>{f}</th>
-                  <td>{pct(c, a)}</td>
-                  <td className="muted">{a}回</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </section>
+      <ul className="list menu-list">
+        <li>
+          <button className="row" onClick={props.onStats}>
+            <span className="row-title">学習記録</span>
+            <span className="row-meta">日ごとの解答数・分野別の正答率・模擬試験の記録</span>
+          </button>
+        </li>
+        <li>
+          <button className="row" onClick={props.onAchievements}>
+            <span className="row-title">実績</span>
+            <span className="row-meta">
+              {game.unlocked.length} / {ACHIEVEMENTS.length} 解除 ・ 最大 {game.maxCombo} コンボ ・ 最長 {game.maxStreak}日連続
+            </span>
+          </button>
+        </li>
+        <li>
+          <button className="row" onClick={props.onSearch}>
+            <span className="row-title">問題を探す</span>
+            <span className="row-meta">用語や言葉で問題文・選択肢を検索</span>
+          </button>
+        </li>
+      </ul>
 
       <footer className="foot">
         <p>
@@ -130,9 +165,6 @@ export function Home(props: {
             公式の公開問題
           </a>
         </p>
-        <button className="link danger" onClick={props.onReset}>
-          記録をすべて消去
-        </button>
       </footer>
     </main>
   )
@@ -145,18 +177,6 @@ function ModeButton(props: { title: string; desc: string; meta?: string; disable
       <span className="mode-desc">{props.desc}</span>
       {props.meta && <span className="mode-meta">{props.meta}</span>}
     </button>
-  )
-}
-
-function Stat(props: { label: string; value: string; unit?: string }) {
-  return (
-    <div className="stat">
-      <span className="stat-label">{props.label}</span>
-      <span className="stat-value">
-        {props.value}
-        {props.unit && <small> {props.unit}</small>}
-      </span>
-    </div>
   )
 }
 
@@ -243,6 +263,64 @@ export function Achievements(props: { game: GameState; onBack: () => void }) {
             <span className="ach-desc">{a.desc}</span>
           </li>
         ))}
+      </ul>
+    </main>
+  )
+}
+
+export function Search(props: { history: History; bookmarks: string[]; onBack: () => void; onStart: (title: string, ids: string[]) => void }) {
+  const [query, setQuery] = useState('')
+  const hits = useMemo(() => {
+    const words = query
+      .normalize('NFKC')
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+    if (words.length === 0) return []
+    return QUESTIONS.filter((q) => {
+      const text = `${q.question} ${q.choices.join(' ')}`.normalize('NFKC').toLowerCase()
+      return words.every((w) => text.includes(w))
+    })
+  }, [query])
+  const shown = hits.slice(0, 50)
+  return (
+    <main className="page">
+      <TopBar title="問題を探す" onBack={props.onBack} />
+      <input
+        className="typing-input"
+        type="search"
+        value={query}
+        autoFocus
+        placeholder="例：ディープラーニング、RPA、ISMS"
+        aria-label="検索する言葉"
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {query.trim() !== '' && (
+        <div className="search-head">
+          <span className="muted small">{hits.length}問 見つかりました{hits.length > 50 && '（先頭50問を表示）'}</span>
+          {hits.length > 0 && (
+            <button className="link" onClick={() => props.onStart(`検索：${query.trim()}`, hits.map((q) => q.id))}>
+              この{hits.length}問を解く
+            </button>
+          )}
+        </div>
+      )}
+      <ul className="list search-list">
+        {shown.map((q) => {
+          const r = props.history[q.id]
+          return (
+            <li key={q.id}>
+              <button className="row" onClick={() => props.onStart(`${q.exam} 問${q.no}`, [q.id])}>
+                <span className="row-meta">
+                  {q.exam} 問{q.no} ・ {q.field}
+                  {props.bookmarks.includes(q.id) && ' ・ ★'}
+                  {r && (r.lastCorrect ? ' ・ 前回○' : ' ・ 前回×')}
+                </span>
+                <span className="search-q">{q.question}</span>
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </main>
   )

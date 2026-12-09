@@ -1,41 +1,108 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRegisterSW } from 'virtual:pwa-register/react'
 import { BY_ID, QUESTIONS, shuffle } from './data'
 import {
   ACHIEVEMENTS,
-  clearGame,
   earnedIds,
   levelInfo,
   loadGame,
   quizXp,
+  recordDay,
   saveGame,
   touchDay,
   type GameState,
 } from './game'
+import { composeMock, loadMock, saveMock, scoreMock, type MockSession } from './mock'
 import {
   clearAll,
+  dueIds,
+  loadBookmarks,
   loadHistory,
   loadSession,
+  loadSettings,
   recordAnswer,
+  saveBookmarks,
   saveHistory,
   saveSession,
+  saveSettings,
   wrongIds,
   type History,
   type Session,
+  type Settings,
 } from './storage'
-import { Achievements, ExamList, FieldList, Home } from './screens/Menus'
+import { Achievements, ExamList, FieldList, Home, Search } from './screens/Menus'
+import { MockExam, MockIntro, MockResult } from './screens/Mock'
 import { answeredCount, isFinished, Quiz, Result } from './screens/Quiz'
+import { SettingsScreen } from './screens/Settings'
+import { Stats } from './screens/Stats'
 import { CopyGame, RecallGame } from './screens/Typing'
 import { Toasts } from './ui'
 
-type Screen = 'home' | 'exams' | 'fields' | 'quiz' | 'result' | 'recall' | 'copy' | 'achievements'
+type Screen =
+  | 'home'
+  | 'exams'
+  | 'fields'
+  | 'quiz'
+  | 'result'
+  | 'recall'
+  | 'copy'
+  | 'achievements'
+  | 'stats'
+  | 'settings'
+  | 'search'
+  | 'mockIntro'
+  | 'mock'
+  | 'mockResult'
+
+/** 設定（テーマ・文字の大きさ）を <html> に反映する */
+function applySettings(s: Settings) {
+  const el = document.documentElement
+  if (s.theme === 'auto') delete el.dataset.theme
+  else el.dataset.theme = s.theme
+  el.dataset.size = s.fontSize
+}
+
+const UPDATE_CHECK_MS = 60 * 60 * 1000 // 1時間
+
+/**
+ * 自動更新：新しい版を定期的（1時間ごと・アプリに戻ってきたとき）に確認し、
+ * 見つかったらホーム画面にいるときに自動で切り替える。
+ * 問題を解いている途中では切り替えない（再読み込みで入力中の状態が消えないように）。
+ */
+function useAutoUpdate(idle: boolean) {
+  const {
+    needRefresh: [needRefresh],
+    updateServiceWorker,
+  } = useRegisterSW({
+    onRegisteredSW(_url, reg) {
+      if (!reg) return
+      const check = () => {
+        if (navigator.onLine) reg.update().catch(() => {})
+      }
+      setInterval(check, UPDATE_CHECK_MS)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check()
+      })
+    },
+  })
+  useEffect(() => {
+    if (needRefresh && idle) updateServiceWorker(true)
+  }, [needRefresh, idle, updateServiceWorker])
+}
 
 export default function App() {
   const [history, setHistory] = useState<History>(loadHistory)
   const [game, setGame] = useState<GameState>(loadGame)
+  const [bookmarks, setBookmarks] = useState<string[]>(loadBookmarks)
+  const [settings, setSettings] = useState<Settings>(loadSettings)
   const [session, setSession] = useState<Session | null>(() => {
     const s = loadSession()
     // データ更新などで存在しない問題が混ざっていたら破棄
     return s && s.ids.every((id) => BY_ID.has(id)) ? s : null
+  })
+  const [mock, setMock] = useState<MockSession | null>(() => {
+    const m = loadMock()
+    return m && m.ids.every((id) => BY_ID.has(id)) ? m : null
   })
   const [screen, setScreen] = useState<Screen>('home')
   const [toasts, setToasts] = useState<string[]>([])
@@ -51,8 +118,22 @@ export default function App() {
     saveGame(game)
   }, [game])
   useEffect(() => {
+    saveBookmarks(bookmarks)
+  }, [bookmarks])
+  useEffect(() => {
+    saveMock(mock)
+  }, [mock])
+  useEffect(() => {
+    saveSettings(settings)
+    applySettings(settings)
+  }, [settings])
+  useEffect(() => {
     window.scrollTo(0, 0)
   }, [screen])
+  useEffect(() => {
+    // ブラウザに記録を消さないよう頼む（許可されるかはブラウザ次第）
+    navigator.storage?.persist?.().catch(() => {})
+  }, [])
 
   // 新しく条件を満たした実績を解除して通知する
   useEffect(() => {
@@ -62,13 +143,6 @@ export default function App() {
     setToasts((t) => [...t, ...fresh.map((id) => `実績解除：${ACHIEVEMENTS.find((a) => a.id === id)?.title}`)])
   }, [history, game])
 
-  const reviewIds = useMemo(() => wrongIds(history).filter((id) => BY_ID.has(id)), [history])
-
-  /** 経験値を加え、今日解いたことを記録する */
-  const gainXp = useCallback((amount: number, patch: (g: GameState) => GameState = (g) => g) => {
-    setGame((g) => patch(touchDay({ ...g, xp: g.xp + amount })))
-  }, [])
-
   // レベルが上がったら通知
   const level = levelInfo(game.xp).level
   const [shownLevel, setShownLevel] = useState(level)
@@ -76,6 +150,16 @@ export default function App() {
     setShownLevel(level)
     if (level > shownLevel) setToasts((t) => [...t, `レベル ${level} にアップ！`])
   }
+
+  const reviewIds = useMemo(() => wrongIds(history).filter((id) => BY_ID.has(id)), [history])
+  const due = useMemo(() => dueIds(history).filter((id) => BY_ID.has(id)), [history])
+  const unseen = useMemo(() => QUESTIONS.filter((q) => !history[q.id]).map((q) => q.id), [history])
+  const validBookmarks = bookmarks.filter((id) => BY_ID.has(id))
+
+  /** 経験値を加え、今日解いたことを記録する */
+  const gainXp = useCallback((amount: number, patch: (g: GameState) => GameState = (g) => g) => {
+    setGame((g) => patch(touchDay({ ...g, xp: g.xp + amount })))
+  }, [])
 
   const start = (title: string, ids: string[]) => {
     if (ids.length === 0) return
@@ -109,7 +193,7 @@ export default function App() {
     gains[session.index] = xp
     setSession({ ...session, answers, gains, combo })
     setHistory((h) => recordAnswer(h, q.id, correct))
-    gainXp(xp, (g) => ({ ...g, maxCombo: Math.max(g.maxCombo, combo) }))
+    gainXp(xp, (g) => recordDay({ ...g, maxCombo: Math.max(g.maxCombo, combo) }, correct ? 1 : 0, 1))
   }
 
   const next = () => {
@@ -122,21 +206,64 @@ export default function App() {
     }
   }
 
+  const toggleBookmark = (id: string) =>
+    setBookmarks((b) => (b.includes(id) ? b.filter((x) => x !== id) : [...b, id]))
+
+  const submitMock = useCallback(() => {
+    const m = mock
+    if (!m || m.finished) return
+    const s = scoreMock(m)
+    const now = Date.now()
+    // 解答した問題だけを履歴に記録する（時間切れで見ていない問題は「未解答」のまま残す）
+    setHistory((h) =>
+      m.ids.reduce(
+        (acc, id, i) => (m.answers[i] === null ? acc : recordAnswer(acc, id, m.answers[i] === BY_ID.get(id)!.answer, now)),
+        h,
+      ),
+    )
+    const answered = m.answers.filter((a) => a !== null).length
+    gainXp(s.correct * 10, (g) =>
+      recordDay(
+        { ...g, mocks: [...g.mocks, { at: now, correct: s.correct, total: s.total, score: s.score, pass: s.pass }] },
+        s.correct,
+        answered,
+      ),
+    )
+    setMock({ ...m, finished: true })
+    setScreen('mockResult')
+  }, [mock, gainXp])
+
   const reset = () => {
-    if (!window.confirm('回答履歴・経験値・実績をすべて消去します。よろしいですか？')) return
+    if (!window.confirm('回答履歴・経験値・実績・ブックマークをすべて消去します（設定は残ります）。よろしいですか？')) return
     clearAll()
-    clearGame()
     setHistory({})
     setSession(null)
+    setMock(null)
+    setBookmarks([])
     setGame(loadGame())
+    setScreen('home')
   }
 
   const home = () => setScreen('home')
+  useAutoUpdate(screen === 'home')
 
   const page = (() => {
     switch (screen) {
       case 'quiz':
-        if (session) return <Quiz session={session} onAnswer={answer} onNext={next} onQuit={home} />
+        if (session) {
+          const id = session.ids[session.index]
+          return (
+            <Quiz
+              session={session}
+              shuffleChoices={settings.shuffleChoices}
+              bookmarked={bookmarks.includes(id)}
+              onBookmark={() => toggleBookmark(id)}
+              onAnswer={answer}
+              onNext={next}
+              onQuit={home}
+            />
+          )
+        }
         break
       case 'result':
         if (session)
@@ -172,13 +299,39 @@ export default function App() {
         )
       case 'achievements':
         return <Achievements game={game} onBack={home} />
+      case 'stats':
+        return <Stats history={history} game={game} onBack={home} />
+      case 'settings':
+        return <SettingsScreen settings={settings} onChange={setSettings} onReset={reset} onBack={home} />
+      case 'search':
+        return <Search history={history} bookmarks={validBookmarks} onBack={home} onStart={start} />
+      case 'mockIntro':
+        return (
+          <MockIntro
+            hasSaved={!!mock && !mock.finished}
+            onBack={home}
+            onResume={() => setScreen('mock')}
+            onStart={() => {
+              if (mock && !mock.finished && !window.confirm('受験中の模擬試験を破棄して、新しく始めますか？')) return
+              setMock(composeMock())
+              setScreen('mock')
+            }}
+          />
+        )
+      case 'mock':
+        if (mock && !mock.finished) return <MockExam mock={mock} onChange={setMock} onSubmit={submitMock} onQuit={home} />
+        break
+      case 'mockResult':
+        if (mock?.finished)
+          return <MockResult mock={mock} onHome={home} onRetryWrong={(ids) => start('模擬試験の解き直し', shuffle(ids))} />
+        break
       case 'recall':
         return (
           <RecallGame
             best={game.best.recall}
             onRecord={(id, correct, xp) => {
               setHistory((h) => recordAnswer(h, id, correct))
-              gainXp(xp)
+              gainXp(xp, (g) => recordDay(g, correct ? 1 : 0, 1))
             }}
             onFinish={(score) =>
               setGame((g) => ({ ...g, best: { ...g.best, recall: Math.max(g.best.recall, score) } }))
@@ -199,19 +352,25 @@ export default function App() {
     }
     return (
       <Home
-        history={history}
         game={game}
         session={session}
-        reviewCount={reviewIds.length}
+        counts={{ review: reviewIds.length, due: due.length, unseen: unseen.length, bookmarks: validBookmarks.length }}
+        hasMock={!!mock && !mock.finished}
         onResume={() => setScreen(session && isFinished(session) ? 'result' : 'quiz')}
         onExams={() => setScreen('exams')}
         onFields={() => setScreen('fields')}
         onRandom={() => start('ランダム10問', shuffle(QUESTIONS.map((q) => q.id)).slice(0, 10))}
+        onUnseen={() => start('未解答から10問', shuffle(unseen).slice(0, 10))}
+        onDue={() => start(`今日の復習（${due.length}問）`, due)}
         onReview={() => start(`間違い復習（${reviewIds.length}問）`, shuffle(reviewIds))}
+        onBookmarks={() => start(`ブックマーク（${validBookmarks.length}問）`, shuffle(validBookmarks))}
+        onMock={() => setScreen(mock && !mock.finished ? 'mock' : 'mockIntro')}
         onRecall={() => setScreen('recall')}
         onCopy={() => setScreen('copy')}
+        onSearch={() => setScreen('search')}
+        onStats={() => setScreen('stats')}
         onAchievements={() => setScreen('achievements')}
-        onReset={reset}
+        onSettings={() => setScreen('settings')}
       />
     )
   })()

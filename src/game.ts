@@ -14,7 +14,13 @@ export type GameState = {
   best: { recall: number; copy: number }
   /** 解除済み（通知済み）の実績ID */
   unlocked: string[]
+  /** 日ごとの解答数と正解数（学習記録のグラフ用） */
+  daily: Record<string, { n: number; c: number }>
+  /** 模擬試験の結果 */
+  mocks: MockRecord[]
 }
+
+export type MockRecord = { at: number; correct: number; total: number; score: number; pass: boolean }
 
 export const initialGame = (): GameState => ({
   xp: 0,
@@ -24,6 +30,8 @@ export const initialGame = (): GameState => ({
   lastDay: null,
   best: { recall: 0, copy: 0 },
   unlocked: [],
+  daily: {},
+  mocks: [],
 })
 
 export function loadGame(): GameState {
@@ -62,6 +70,23 @@ export function touchDay(g: GameState, today = dayKey()): GameState {
   if (g.lastDay === today) return g
   const streak = g.lastDay === prevDayKey(today) ? g.streak + 1 : 1
   return { ...g, lastDay: today, streak, maxStreak: Math.max(g.maxStreak, streak) }
+}
+
+/** 今日の解答数・正解数を記録する */
+export function recordDay(g: GameState, correct: number, total: number, today = dayKey()): GameState {
+  const prev = g.daily[today] ?? { n: 0, c: 0 }
+  return { ...g, daily: { ...g.daily, [today]: { n: prev.n + total, c: prev.c + correct } } }
+}
+
+/** 直近 days 日分の記録（古い順） */
+export function recentDays(g: GameState, days: number, today = dayKey()) {
+  const out: { day: string; n: number; c: number }[] = []
+  let d = today
+  for (let i = 0; i < days; i++) {
+    out.unshift({ day: d, ...(g.daily[d] ?? { n: 0, c: 0 }) })
+    d = prevDayKey(d)
+  }
+  return out
 }
 
 /** 表示用の連続日数（昨日までに途切れていれば0） */
@@ -118,6 +143,8 @@ const DEFS: Def[] = [
   { id: 'streak7', title: '一週間皆勤', desc: '7日続けて解く', test: ({ game }) => game.maxStreak >= 7 },
   { id: 'lv10', title: 'レベル10', desc: 'レベル10に到達', test: ({ game }) => levelInfo(game.xp).level >= 10 },
   { id: 'recall1000', title: '用語マスター', desc: '用語タイピングで1000点', test: ({ game }) => game.best.recall >= 1000 },
+  { id: 'mock', title: '模擬試験デビュー', desc: '模擬試験を最後まで受ける', test: ({ game }) => game.mocks.length > 0 },
+  { id: 'mockpass', title: '合格圏', desc: '模擬試験で合格の目安に届く', test: ({ game }) => game.mocks.some((m) => m.pass) },
   { id: 'copy100', title: '速打ち', desc: '写して打つで100文字', test: ({ game }) => game.best.copy >= 100 },
   ...EXAMS.map((exam) => ({
     id: `clear:${exam}`,
