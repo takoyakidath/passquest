@@ -178,7 +178,7 @@ export async function loadQuestionStats(): Promise<QuestionStats> {
     const cached = JSON.parse(localStorage.getItem(STATS_KEY) ?? 'null') as { at: number; data: QuestionStats } | null
     if (cached && Date.now() - cached.at < 24 * 60 * 60 * 1000) return cached.data
     if (!API_BASE || !navigator.onLine) return cached?.data ?? {}
-    const r = await request<{ questions: QuestionStats }>('GET', '/stats/questions', undefined, false)
+    const r = await request<{ questions: QuestionStats }>('GET', '/stats/questions?v=2', undefined, false)
     localStorage.setItem(STATS_KEY, JSON.stringify({ at: Date.now(), data: r.questions }))
     return r.questions
   } catch {

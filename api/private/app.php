@@ -103,8 +103,12 @@ function rate_limit(string $name, int $limit, int $amount = 1): void
 function known_qid(mixed $qid): bool
 {
     static $set = null;
-    $set ??= array_flip(json_decode((string) file_get_contents(__DIR__ . '/qids.json'), true) ?: []);
-    return is_string($qid) && preg_match(QID_PATTERN, $qid) === 1 && isset($set[$qid]);
+    if ($set === null) {
+        $list = is_file(__DIR__ . '/qids.json') ? json_decode((string) file_get_contents(__DIR__ . '/qids.json'), true) : null;
+        // 一覧が無い・壊れているときは、形の確認だけにする
+        $set = is_array($list) && $list !== [] ? array_flip($list) : false;
+    }
+    return is_string($qid) && preg_match(QID_PATTERN, $qid) === 1 && ($set === false || isset($set[$qid]));
 }
 
 /* ---------- ログイン ---------- */
@@ -112,6 +116,11 @@ function known_qid(mixed $qid): bool
 function bearer(): ?string
 {
     $h = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    if ($h === '' && function_exists('getallheaders')) {
+        foreach (getallheaders() as $k => $v) {
+            if (strcasecmp($k, 'Authorization') === 0) $h = $v;
+        }
+    }
     return preg_match('/^Bearer\s+([A-Za-z0-9_\-]{20,})$/', $h, $m) ? $m[1] : null;
 }
 
@@ -315,6 +324,10 @@ try {
             respond(['ok' => true]);
 
         case 'GET /stats/questions':
+            // 誰でも読める公開データ。CDN にキャッシュされても CORS が効くよう、常に * を付ける
+            header_remove('Access-Control-Allow-Origin');
+            header_remove('Vary');
+            header('Access-Control-Allow-Origin: *');
             $out = [];
             foreach (q('SELECT qid, attempts, correct FROM pq_question_stats')->fetchAll() as $r) {
                 if (known_qid($r['qid'])) $out[$r['qid']] = [(int) $r['attempts'], (int) $r['correct']];
