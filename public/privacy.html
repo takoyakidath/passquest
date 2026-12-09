@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>プライバシーポリシー — PassQuest</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      body {
+        margin: 0;
+        font-family: 'Noto Sans JP', 'Hiragino Sans', sans-serif;
+        color: #262626;
+        background: #fff;
+        letter-spacing: 0.04em;
+        line-height: 2;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+      h1 {
+        font-size: 1.75rem;
+        line-height: 1.4;
+        letter-spacing: 0.02em;
+      }
+      h2 {
+        margin-top: 40px;
+        padding-bottom: 8px;
+        border-bottom: 4px solid #262626;
+        font-size: 1.125rem;
+        line-height: 1.4;
+      }
+      a {
+        color: #0b67d1;
+        text-underline-offset: 4px;
+      }
+      .meta {
+        color: #6e6e6e;
+        font-size: 0.875rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">← PassQuest に戻る</a></p>
+      <h1>プライバシーポリシー</h1>
+      <p class="meta">最終更新：2026年12月9日</p>
+
+      <p>
+        PassQuest（以下「本アプリ」）は、ITパスポート試験の公開問題を解くための個人向け学習アプリです。本アプリは利用者の情報を収集するサーバーを持たず、開発者が利用者の学習記録を見ることはありません。
+      </p>
+
+      <h2>端末に保存する情報</h2>
+      <p>
+        解いた問題の正誤、経験値・実績、しおり、設定などの学習記録は、利用者の端末のブラウザ（localStorage）にだけ保存されます。設定画面の「記録をすべて消去」で消せます。
+      </p>
+
+      <h2>Google ドライブとの同期（任意）</h2>
+      <p>
+        設定画面で「Google アカウントでつなぐ」を選んだ場合に限り、学習記録を利用者自身の Google ドライブにある「アプリ専用の領域（appDataFolder）」に保存し、ほかの端末と同期します。
+      </p>
+      <ul>
+        <li>使う権限は <code>drive.appdata</code>（本アプリが作ったアプリ専用のデータだけを読み書きする権限）だけです。ドライブにあるほかのファイルを見たり、変更したりすることはできません。</li>
+        <li>通信は利用者のブラウザと Google の間で直接行われ、開発者のサーバーを経由しません。</li>
+        <li>Google のアカウント情報（名前・メールアドレスなど）は取得しません。</li>
+        <li>
+          設定画面の「接続を解除」で連携を止められます。保存済みのデータは、Google アカウントの
+          <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">サードパーティとの接続</a>
+          から本アプリのアクセスを削除すると消せます。
+        </li>
+      </ul>
+      <p>
+        Google API から受け取った情報の利用は、
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Google API Services User Data Policy</a>
+        （Limited Use の要件を含む）に従います。
+      </p>
+
+      <h2>外部サービス</h2>
+      <p>
+        画面の文字とアイコンの表示に Google Fonts を使います。ホスティングには Vercel を使っています。これらのサービスは、通常の Web アクセスと同じく、アクセス元の IP アドレスなどを記録することがあります。
+      </p>
+
+      <h2>問題文について</h2>
+      <p>
+        問題は独立行政法人 情報処理推進機構（IPA）が公開している「ITパスポート試験 公開問題」です。
+      </p>
+
+      <h2>変更</h2>
+      <p>このポリシーを変更するときは、このページで知らせます。</p>
+    </main>
+  </body>
+</html>
