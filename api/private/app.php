@@ -94,7 +94,7 @@ function rate_limit(string $name, int $limit, int $amount = 1): void
     $count = (int) q('SELECT count FROM pq_rate WHERE ip_hash = ? AND bucket = ?', [$hash, $bucket])->fetchColumn();
     if ($count > $limit) fail('しばらく時間をおいてから試してください', 429);
     // 古い記録はときどき掃除する
-    if (random_int(1, 200) === 1) q('DELETE FROM pq_rate WHERE bucket < ?', [$name . ':' . date('YmdH', time() - 86400)]);
+    if (random_int(1, 200) === 1) q("DELETE FROM pq_rate WHERE bucket LIKE CONCAT(?, ':%') AND bucket < ?", [$name, $name . ':' . date('YmdH', time() - 86400)]);
 }
 
 /* ---------- ログイン ---------- */
