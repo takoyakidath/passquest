@@ -11,6 +11,8 @@ const SESSION_DAYS = 180;
 const MAX_SYNC_BYTES = 1_000_000;
 const QID_PATTERN = '/^(令和|平成)[^\s\-]{1,12}-\d{1,3}$/u';
 const REPORT_KINDS = ['question', 'answer', 'explanation', 'other'];
+// 1日に正解できる数の上限（これを超える記録はランキングでは上限で数える）
+const MAX_DAILY_CORRECT = 300;
 
 $config = require __DIR__ . '/config.php';
 
@@ -97,6 +99,14 @@ function rate_limit(string $name, int $limit, int $amount = 1): void
     if (random_int(1, 200) === 1) q("DELETE FROM pq_rate WHERE bucket LIKE CONCAT(?, ':%') AND bucket < ?", [$name, $name . ':' . date('YmdH', time() - 86400)]);
 }
 
+/** 実在する問題ID（questions.json から作った qids.json） */
+function known_qid(mixed $qid): bool
+{
+    static $set = null;
+    $set ??= array_flip(json_decode((string) file_get_contents(__DIR__ . '/qids.json'), true) ?: []);
+    return is_string($qid) && preg_match(QID_PATTERN, $qid) === 1 && isset($set[$qid]);
+}
+
 /* ---------- ログイン ---------- */
 
 function bearer(): ?string
@@ -169,10 +179,14 @@ function sync_stats(array $data): array
 {
     $game = is_array($data['game'] ?? null) ? $data['game'] : [];
     $daily = is_array($game['daily'] ?? null) ? $game['daily'] : [];
+    // 直近7日（今日を含む）の日付だけを数え、1日あたりの上限をかける
     $from = date('Y-m-d', time() - 6 * 86400);
+    $today = date('Y-m-d');
     $week = 0;
     foreach ($daily as $day => $v) {
-        if (is_string($day) && $day >= $from && is_array($v)) $week += max(0, (int) ($v['c'] ?? 0));
+        if (is_string($day) && $day >= $from && $day <= $today && is_array($v)) {
+            $week += min(MAX_DAILY_CORRECT, max(0, (int) ($v['c'] ?? 0)));
+        }
     }
     return [
         'xp' => max(0, (int) ($game['xp'] ?? 0)),
@@ -289,7 +303,7 @@ try {
             if (!is_array($answers) || count($answers) > 50) fail('answers は50件まで', 400);
             $valid = array_values(array_filter(
                 $answers,
-                fn ($a) => is_array($a) && is_string($a['q'] ?? null) && preg_match(QID_PATTERN, $a['q']) === 1,
+                fn ($a) => is_array($a) && known_qid($a['q'] ?? null),
             ));
             if ($valid === []) respond(['ok' => true]);
             rate_limit('answers', 600, count($valid));
@@ -303,7 +317,7 @@ try {
         case 'GET /stats/questions':
             $out = [];
             foreach (q('SELECT qid, attempts, correct FROM pq_question_stats')->fetchAll() as $r) {
-                $out[$r['qid']] = [(int) $r['attempts'], (int) $r['correct']];
+                if (known_qid($r['qid'])) $out[$r['qid']] = [(int) $r['attempts'], (int) $r['correct']];
             }
             respond(['questions' => $out], 200, true);
 
@@ -340,7 +354,7 @@ try {
             $qid = (string) ($in['qid'] ?? '');
             $kind = (string) ($in['kind'] ?? '');
             $message = trim((string) ($in['message'] ?? ''));
-            if (preg_match(QID_PATTERN, $qid) !== 1 || !in_array($kind, REPORT_KINDS, true)) fail('報告の内容が正しくありません', 400);
+            if (!known_qid($qid) || !in_array($kind, REPORT_KINDS, true)) fail('報告の内容が正しくありません', 400);
             if (mb_strlen($message) > 500) fail('500文字以内で書いてください', 400);
             rate_limit('reports', 20);
             q('INSERT INTO pq_reports (qid, kind, message, user_id, created_at) VALUES (?, ?, ?, ?, ?)', [$qid, $kind, $message, current_user_id(), now()]);

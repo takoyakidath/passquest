@@ -8,7 +8,9 @@
 | PHP 8.3 | 設定済み |
 | DNS（Cloudflare `pkopko.jp`）A `passquest-api` → `157.7.107.127`、プロキシなし | 追加済み |
 | `web/passquest-api/.htaccess`, `index.php` | アップロード済み |
-| `web/passquest-api-private/.htaccess`, `app.php`, `schema.sql` | アップロード済み |
+| `web/passquest-api-private/.htaccess`, `schema.sql` | アップロード済み |
+| `web/passquest-api-private/app.php` | **古い版がある。最新の `api/private/app.php` で上書きする** |
+| `web/passquest-api-private/qids.json` | **未アップロード**（`api/private/qids.json`） |
 | MySQL データベース | **未作成** |
 | `web/passquest-api-private/config.php` | **未作成** |
 | SSL（無料独自SSL） | **未設定**（DNS 反映後に申請） |
@@ -26,6 +28,7 @@ web/
     .htaccess
     app.php                 ← API 本体
     schema.sql              ← テーブル定義
+    qids.json               ← 実在する問題IDの一覧
     config.php              ← ★これから作る（Git に入れない）
 ```
 
@@ -46,6 +49,10 @@ web/
    - データベース名（例 `LAA1234567-passquest`）
    - ユーザー名（例 `LAA1234567`）
    - パスワード
+
+### 1.5 最新の API をアップロードする
+
+`api/private/app.php` と `api/private/qids.json` を `web/passquest-api-private/` にアップロードする（`app.php` は上書き）。
 
 ### 2. 鍵を2つ作る（手元のターミナル）
 
@@ -150,9 +157,15 @@ https://passquest-gray.vercel.app/ で：
 
 ## セキュリティ指摘（2026-12-09）
 
-- 修正済み（ローカル・未アップロード）：レート制限の掃除が別の種類の記録まで消していた。**`api/private/app.php` を `web/passquest-api-private/app.php` に上書きアップロードすること。**
-- 未対応：ランキングの数値（経験値・今週の正解数）は端末が送る記録から計算しているため、改ざんすれば水増しできる。対策案：`game.daily` は直近7日〜今日の日付だけ数え、1日あたりの上限を設ける。
-- 未対応：`/answers` は問題IDを正規表現でしか確かめていない。対策案：実在する問題IDの一覧をサーバーに置いて照合し、`/stats/questions` もその一覧の問題だけ返す。
+- 対応済み：レート制限の掃除が、別の種類の記録まで消していた。
+- 対応済み：問題IDを実在する一覧（`api/private/qids.json`、`questions.json` から生成）と照合する。`/stats/questions` も一覧の問題だけ返す。
+- 一部対応：今週の正解数は、直近7日〜今日の日付だけを数え、1日300問までにする。経験値はまだ端末の値を信じているため、改ざんすれば水増しできる（ランキングは遊び用と割り切る）。
+
+問題を追加したら `qids.json` を作り直してアップロードする：
+
+```sh
+python3 -c "import json; d=json.load(open('questions.json')); json.dump(sorted(f\"{q['exam']}-{q['no']}\" for q in d), open('api/private/qids.json','w'), ensure_ascii=False)"
+```
 
 ## まだ手を付けていないこと
 
