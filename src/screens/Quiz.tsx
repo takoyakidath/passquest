@@ -1,0 +1,210 @@
+import { useCallback, useEffect } from 'react'
+import { BY_ID, CHOICE_LABELS, FIELDS, shuffle } from '../data'
+import type { Session } from '../storage'
+import { pct, QuestionBody, TopBar } from '../ui'
+
+export const isFinished = (s: Session) => s.answers.every((a) => a !== null)
+export const answeredCount = (s: Session) => s.answers.filter((a) => a !== null).length
+export const sessionCorrect = (s: Session) =>
+  s.ids.filter((id, i) => s.answers[i] === BY_ID.get(id)!.answer).length
+
+/** セッション内の最大連続正解数 */
+function sessionMaxCombo(s: Session) {
+  let best = 0
+  let run = 0
+  s.ids.forEach((id, i) => {
+    if (s.answers[i] === null) return
+    run = s.answers[i] === BY_ID.get(id)!.answer ? run + 1 : 0
+    best = Math.max(best, run)
+  })
+  return best
+}
+
+export function Quiz(props: {
+  session: Session
+  onAnswer: (choice: number) => void
+  onNext: () => void
+  onQuit: () => void
+}) {
+  const { session, onAnswer, onNext } = props
+  const q = BY_ID.get(session.ids[session.index])!
+  const chosen = session.answers[session.index]
+  const answered = chosen !== null
+  const isLast = session.index + 1 >= session.ids.length
+  const gain = session.gains[session.index] ?? 0
+
+  const onKey = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const n = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'abcd'.indexOf(e.key.toLowerCase())
+      if (!answered && n >= 0 && e.key.length === 1) onAnswer(n)
+      else if (answered && (e.key === 'Enter' || e.key === 'ArrowRight' || e.key === ' ')) {
+        e.preventDefault()
+        onNext()
+      }
+    },
+    [answered, onAnswer, onNext],
+  )
+  useEffect(() => {
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onKey])
+
+  const progress = (answeredCount(session) / session.ids.length) * 100
+
+  return (
+    <main className="page quiz">
+      <header className="topbar">
+        <button className="icon" onClick={props.onQuit} aria-label="中断してホームへ">
+          ×
+        </button>
+        <div className="progress-wrap">
+          <div className="progress-text">
+            <span>
+              {session.index + 1} / {session.ids.length}
+            </span>
+            {session.combo >= 2 && (
+              <span key={session.combo} className="combo">
+                {session.combo} コンボ
+              </span>
+            )}
+          </div>
+          <div className="progress">
+            <div className="progress-bar" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </header>
+
+      <QuestionBody q={q} />
+
+      <ol className="choices">
+        {q.choices.map((c, i) => {
+          let state = ''
+          if (answered) {
+            if (i === q.answer) state = 'correct'
+            else if (i === chosen) state = 'wrong'
+            else state = 'dim'
+          }
+          return (
+            <li key={i}>
+              <button className={`choice ${state}`} disabled={answered} onClick={() => onAnswer(i)}>
+                <span className="choice-label">{CHOICE_LABELS[i]}</span>
+                <span className="choice-text">{c}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+
+      {answered && (
+        <div className={`verdict ${chosen === q.answer ? 'ok' : 'ng'}`} role="status">
+          <div className="verdict-head">
+            <strong>{chosen === q.answer ? '正解' : '不正解'}</strong>
+            <span className="xp-gain">+{gain} XP</span>
+          </div>
+          <span>
+            正解は「{CHOICE_LABELS[q.answer]}」
+            {chosen !== q.answer && `（あなたの解答：${CHOICE_LABELS[chosen]}）`}
+          </span>
+          <span className="muted small">解説は未収録です。</span>
+        </div>
+      )}
+
+      <div className="bottom-bar">
+        <button className="primary" disabled={!answered} onClick={onNext}>
+          {answered ? (isLast ? '結果を見る' : '次の問題へ') : '選択肢を選んでください'}
+        </button>
+      </div>
+    </main>
+  )
+}
+
+export function Result(props: { session: Session; onRetry: (ids: string[]) => void; onHome: () => void }) {
+  const { session } = props
+  const rows = session.ids.map((id, i) => ({ q: BY_ID.get(id)!, a: session.answers[i] }))
+  const done = rows.filter((r) => r.a !== null)
+  const ok = done.filter((r) => r.a === r.q.answer)
+  const wrong = done.filter((r) => r.a !== r.q.answer)
+  const xp = session.gains.reduce((s, g) => s + g, 0)
+
+  return (
+    <main className="page">
+      <TopBar title="結果" onBack={props.onHome} />
+      <section className="score">
+        <div className="score-title">{session.title}</div>
+        <div className="score-big">
+          {ok.length}
+          <small> / {done.length}問</small>
+        </div>
+        <div className="score-rate">正答率 {pct(ok.length, done.length)}</div>
+        <div className="score-sub">
+          <span>獲得 {xp} XP</span>
+          <span>最大 {sessionMaxCombo(session)} コンボ</span>
+        </div>
+      </section>
+
+      <table className="field-table">
+        <thead>
+          <tr>
+            <th>分野</th>
+            <th>正解</th>
+            <th>正答率</th>
+          </tr>
+        </thead>
+        <tbody>
+          {FIELDS.map((f) => {
+            const d = done.filter((r) => r.q.field === f)
+            if (d.length === 0) return null
+            const c = d.filter((r) => r.a === r.q.answer).length
+            return (
+              <tr key={f}>
+                <th>{f}</th>
+                <td>
+                  {c} / {d.length}
+                </td>
+                <td>{pct(c, d.length)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+
+      {wrong.length > 0 && (
+        <section className="wrong-list">
+          <h2>間違えた問題（{wrong.length}問）</h2>
+          <ul>
+            {wrong.map(({ q, a }) => (
+              <li key={q.id}>
+                <div className="q-meta">
+                  <span>
+                    {q.exam} 問{q.no}
+                  </span>
+                  <span className="tag">{q.field}</span>
+                </div>
+                <p className="wrong-q">{q.question}</p>
+                <p className="small">
+                  正解：{CHOICE_LABELS[q.answer]} {q.choices[q.answer]}
+                  <br />
+                  <span className="muted">
+                    あなた：{CHOICE_LABELS[a!]} {q.choices[a!]}
+                  </span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="actions">
+        {wrong.length > 0 && (
+          <button className="primary" onClick={() => props.onRetry(shuffle(wrong.map((r) => r.q.id)))}>
+            間違えた{wrong.length}問を解き直す
+          </button>
+        )}
+        <button className="secondary" onClick={props.onHome}>
+          ホームへ
+        </button>
+      </div>
+    </main>
+  )
+}
