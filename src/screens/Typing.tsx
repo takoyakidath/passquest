@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CHOICE_LABELS, shuffle } from '../data'
 import { COPY_TERMS, isCorrectTyping, normalizeTyping, TERM_QUESTIONS, type CopyTerm } from '../typing'
-import { QuestionBody, TopBar } from '../ui'
+import { Icon, QuestionBody, TopBar } from '../ui'
 
 /** IME 変換中の Enter を答えとして扱わない */
 const composing = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229
@@ -114,7 +114,7 @@ export function RecallGame(props: {
             const rq = ids[i]
             return (
               <li key={r.id} className={r.correct ? 'ok' : 'ng'}>
-                <span className="mark">{r.correct ? '○' : '×'}</span>
+                <Icon name={r.correct ? 'check_circle' : 'cancel'} fill className="mark" />
                 <span className="term">{rq.choices[rq.answer]}</span>
                 <span className="muted small">
                   {r.input ? `入力：${r.input}` : 'パス'}
@@ -203,7 +203,10 @@ export function RecallGame(props: {
       {current && (
         <div className={`verdict ${current.correct ? 'ok' : 'ng'}`} role="status">
           <div className="verdict-head">
-            <strong>{current.correct ? (current.selfJudged ? '正解（自己判定）' : '正解') : '不正解'}</strong>
+            <strong>
+              <Icon name={current.correct ? 'check_circle' : 'cancel'} fill />
+              {current.correct ? (current.selfJudged ? '正解（自己判定）' : '正解') : '不正解'}
+            </strong>
             <span className="xp-gain">+{current.points}点</span>
           </div>
           <span>

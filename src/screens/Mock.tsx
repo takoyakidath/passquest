@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { explainSearchUrl } from '../choices'
 import { BY_ID, CHOICE_LABELS } from '../data'
 import { MOCK_LAYOUT, MOCK_MINUTES, PASS_FIELD, PASS_TOTAL, scoreMock, type MockSession } from '../mock'
-import { QuestionBody, TopBar } from '../ui'
+import { ExternalLink, Icon, QuestionBody, TopBar } from '../ui'
 
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000))
@@ -94,7 +94,7 @@ export function MockExam(props: {
     <main className="page quiz">
       <header className="topbar">
         <button className="icon" onClick={props.onQuit} aria-label="中断してホームへ">
-          ×
+          <Icon name="close" />
         </button>
         <div className="progress-wrap">
           <div className="progress-text">
@@ -113,7 +113,7 @@ export function MockExam(props: {
           aria-pressed={mock.flags[mock.index]}
           aria-label="見直し用の旗"
         >
-          ⚑
+          <Icon name="flag" fill={mock.flags[mock.index]} />
         </button>
       </header>
 
@@ -135,10 +135,14 @@ export function MockExam(props: {
           <div className="sheet-head">
             <strong>問題一覧</strong>
             <button className="icon" onClick={() => setShowMap(false)} aria-label="閉じる">
-              ×
+              <Icon name="close" />
             </button>
           </div>
-          <div className="map-legend small muted">■ 解答済み　□ 未解答　⚑ 見直し</div>
+          <div className="map-legend small muted">
+            <span><span className="legend-box done" /> 解答済み</span>
+            <span><span className="legend-box" /> 未解答</span>
+            <span><Icon name="flag" fill className="legend-flag" /> 見直し</span>
+          </div>
           <div className="map-grid">
             {mock.ids.map((id, i) => (
               <button
@@ -148,7 +152,7 @@ export function MockExam(props: {
                 aria-label={`問${i + 1}${mock.answers[i] !== null ? ' 解答済み' : ' 未解答'}${mock.flags[i] ? ' 見直し' : ''}`}
               >
                 {i + 1}
-                {mock.flags[i] && <span className="map-flag">⚑</span>}
+                {mock.flags[i] && <Icon name="flag" fill className="map-flag" />}
               </button>
             ))}
           </div>
@@ -188,7 +192,10 @@ export function MockResult(props: { mock: Pick<MockSession, 'ids' | 'answers' | 
     <main className="page">
       <TopBar title="模擬試験 結果" onBack={props.onHome} />
       <section className="score">
-        <div className={`pass-badge ${s.pass ? 'ok' : 'ng'}`}>{s.pass ? '合格の目安に到達' : '合格の目安に届かず'}</div>
+        <div className={`pass-badge ${s.pass ? 'ok' : 'ng'}`}>
+          <Icon name={s.pass ? 'check_circle' : 'cancel'} fill />
+          {s.pass ? '合格の目安に到達' : '合格の目安に届かず'}
+        </div>
         <div className="score-big">
           {s.score}
           <small> / 1000点</small>
@@ -214,7 +221,8 @@ export function MockResult(props: { mock: Pick<MockSession, 'ids' | 'answers' | 
                 {f.correct} / {f.total}
               </td>
               <td>{f.score}</td>
-              <td className={f.pass ? 'ok-text' : 'ng-text'}>{f.pass ? '○ 300以上' : '× 300未満'}</td>
+              <td className={f.pass ? 'ok-text' : 'ng-text'}><Icon name={f.pass ? 'check_circle' : 'cancel'} fill />
+                {f.pass ? '300以上' : '300未満'}</td>
             </tr>
           ))}
         </tbody>
@@ -240,9 +248,9 @@ export function MockResult(props: { mock: Pick<MockSession, 'ids' | 'answers' | 
                   <br />
                   <span className="muted">あなた：{a === null ? '未解答' : `${CHOICE_LABELS[a]} ${q.choices[a]}`}</span>
                 </p>
-                <a className="small" href={explainSearchUrl(q.exam, q.no)} target="_blank" rel="noreferrer">
+                <ExternalLink className="small" href={explainSearchUrl(q.exam, q.no)}>
                   解説を検索
-                </a>
+                </ExternalLink>
               </li>
             ))}
           </ul>

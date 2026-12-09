@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { downloadBackup, restoreBackup } from '../backup'
 import { OFFICIAL_URL } from '../data'
 import type { Settings } from '../storage'
-import { TopBar } from '../ui'
+import { ExternalLink, TopBar } from '../ui'
 
 function Segmented<T extends string>(props: {
   label: string
@@ -108,7 +108,7 @@ export function SettingsScreen(props: {
           <p className="small">アプリとしてインストール済みです。電波のない場所でも使えます。</p>
         ) : isIOS() ? (
           <p className="small">
-            Safari の共有ボタン（□↑）から「ホーム画面に追加」を選ぶと、アプリとして起動でき、電波がなくても使えます。ホーム画面から使うと、記録も消えにくくなります。
+            Safari の共有ボタンから「ホーム画面に追加」を選ぶと、アプリとして起動でき、電波がなくても使えます。ホーム画面から使うと、記録も消えにくくなります。
           </p>
         ) : (
           <p className="small">
@@ -151,9 +151,7 @@ export function SettingsScreen(props: {
         </div>
         <p className="small">
           問題は IPA（情報処理推進機構）が公開している「ITパスポート試験 公開問題」です。問題冊子からOCRで起こしたため、誤字を含むことがあります。図表はデータに含まれていません。
-          <a href={OFFICIAL_URL} target="_blank" rel="noreferrer">
-            公式の公開問題
-          </a>
+          <ExternalLink href={OFFICIAL_URL}>公式の公開問題</ExternalLink>
         </p>
         <p className="small muted">
           バージョン：{new Date(__APP_BUILD__).toLocaleString('ja-JP')}（新しい版は自動で取り込まれます）

@@ -1,24 +1,54 @@
 :root {
-  --bg: #f6f5f1;
-  --surface: #ffffff;
-  --ink: #1d2430;
-  --muted: #6b7280;
-  --line: #e3e1da;
-  --accent: #1f4e8c;
-  --accent-ink: #ffffff;
-  --ok: #17794a;
-  --ok-bg: #e7f4ec;
-  --ng: #b3352b;
-  --ng-bg: #fbeceb;
-  --warn-bg: #fff6dc;
-  --warn-line: #e8d28f;
-  --gold: #b7791f;
-  --radius: 12px;
-  color-scheme: light dark;
-  font-family:
-    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', system-ui, sans-serif;
+  /* Nuller Design System のトークン */
+  --nl-ink: #262626;
+  --nl-charcoal: #434343;
+  --nl-sub: #525252;
+  --nl-muted: #6e6e6e;
+  --nl-gray: #999999;
+  --nl-edge: #cccccc;
+  --nl-mist: #eeeeee;
+  --nl-soft: #f5f5f5;
+  --nl-paper: #ffffff;
+  --nl-accent: #0b67d1;
+  --nl-accent-soft: #eaf2fc;
+  --nl-danger: #cc0000;
+  --nl-danger-soft: #fbeaea;
+  --nl-success: #15803d;
+  --nl-success-soft: #e9f6ee;
+  --nl-warning: #f7b731;
+  --nl-warning-soft: #fef4e0;
+  --nl-duration-fast: 150ms;
+  --nl-duration: 300ms;
+  --nl-ease: cubic-bezier(0.2, 0, 0, 1);
+  --nl-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --nl-shadow-float: 0 8px 24px #00000029;
+
+  /* アプリ内の役割に割り当てた色 */
+  --bg: var(--nl-paper);
+  --surface: var(--nl-paper);
+  --hover: var(--nl-soft);
+  --ink: var(--nl-ink);
+  --sub: var(--nl-sub);
+  --muted: var(--nl-muted);
+  --line: var(--nl-edge);
+  --accent: var(--nl-ink); /* UI の枠はモノクロ：主ボタン・進捗は ink */
+  --accent-ink: var(--nl-paper);
+  --info: var(--nl-accent); /* 青は情報とリンク */
+  --info-soft: var(--nl-accent-soft);
+  --ok: var(--nl-success);
+  --ok-bg: var(--nl-success-soft);
+  --ng: var(--nl-danger);
+  --ng-bg: var(--nl-danger-soft);
+  --warn: var(--nl-warning);
+  --warn-bg: var(--nl-warning-soft);
+  --warn-line: var(--nl-warning);
+  --gold: var(--nl-warning);
+  --radius: 4px;
+  color-scheme: light;
+  font-family: 'Noto Sans JP', 'Hiragino Sans', sans-serif;
   font-size: 16px;
-  line-height: 1.7;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
   color: var(--ink);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
@@ -28,39 +58,45 @@
 /* テーマ：設定が「端末に合わせる」なら OS に従い、ライト／ダークを選んだらそれに固定 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #15181d;
-    --surface: #1e2229;
-    --ink: #e8e9ec;
-    --muted: #9aa1ad;
-    --line: #2e333c;
-    --accent: #6fa0e0;
-    --accent-ink: #0f1520;
+    /* デザインシステムにダークの定義はないため、同じトークンを組み替えて作る */
+    --bg: var(--nl-ink);
+    --surface: #2f2f2f;
+    --hover: var(--nl-charcoal);
+    --ink: var(--nl-paper);
+    --sub: var(--nl-edge);
+    --muted: var(--nl-gray);
+    --line: var(--nl-charcoal);
+    --accent: var(--nl-paper);
+    --accent-ink: var(--nl-ink);
+    --info: #7fb2ec;
+    --info-soft: #1d2a3a;
     --ok: #5cc48d;
-    --ok-bg: #173325;
-    --ng: #ef7d73;
-    --ng-bg: #3a1f1d;
-    --warn-bg: #352e18;
-    --warn-line: #6b5a26;
-    --gold: #e0b052;
+    --ok-bg: #1d3326;
+    --ng: #ff7b7b;
+    --ng-bg: #3d2222;
+    --warn-bg: #3b3220;
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #15181d;
-  --surface: #1e2229;
-  --ink: #e8e9ec;
-  --muted: #9aa1ad;
-  --line: #2e333c;
-  --accent: #6fa0e0;
-  --accent-ink: #0f1520;
+  /* デザインシステムにダークの定義はないため、同じトークンを組み替えて作る */
+  --bg: var(--nl-ink);
+  --surface: #2f2f2f;
+  --hover: var(--nl-charcoal);
+  --ink: var(--nl-paper);
+  --sub: var(--nl-edge);
+  --muted: var(--nl-gray);
+  --line: var(--nl-charcoal);
+  --accent: var(--nl-paper);
+  --accent-ink: var(--nl-ink);
+  --info: #7fb2ec;
+  --info-soft: #1d2a3a;
   --ok: #5cc48d;
-  --ok-bg: #173325;
-  --ng: #ef7d73;
-  --ng-bg: #3a1f1d;
-  --warn-bg: #352e18;
-  --warn-line: #6b5a26;
-  --gold: #e0b052;
+  --ok-bg: #1d3326;
+  --ng: #ff7b7b;
+  --ng-bg: #3d2222;
+  --warn-bg: #3b3220;
   color-scheme: dark;
 }
 
@@ -325,7 +361,7 @@ h2 {
   height: 44px;
   flex: none;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius);
   background: none;
   font-size: 1.75rem;
   line-height: 1;
@@ -385,7 +421,7 @@ h2 {
 .count-buttons button {
   min-height: 44px;
   border: 1px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: none;
   color: var(--accent);
   font-weight: 600;
@@ -422,7 +458,7 @@ h2 {
 
 .progress {
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius);
   background: var(--line);
   overflow: hidden;
 }
@@ -445,7 +481,7 @@ h2 {
 .tag {
   padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius);
 }
 
 .figure-note {
@@ -454,7 +490,7 @@ h2 {
   font-size: 0.875rem;
   line-height: 1.6;
   border: 1px solid var(--warn-line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--warn-bg);
 }
 
@@ -499,7 +535,7 @@ h2 {
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: var(--radius);
   border: 1.5px solid var(--line);
   font-weight: 700;
   font-size: 0.875rem;
@@ -724,14 +760,14 @@ h2 {
 .xp-bar {
   height: 8px;
   margin: 10px 0 6px;
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: var(--line);
   overflow: hidden;
 }
 
 .xp-bar > div {
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: var(--accent);
   transition: width 0.4s ease;
 }
@@ -759,7 +795,7 @@ h2 {
 .badge {
   margin-left: 8px;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--gold);
   color: #fff;
   font-size: 0.75rem;
@@ -770,7 +806,7 @@ h2 {
   display: block;
   height: 4px;
   margin-top: 6px;
-  border-radius: 2px;
+  border-radius: var(--radius);
   background: var(--line);
   overflow: hidden;
 }
@@ -908,7 +944,7 @@ h2 {
 
 .score-chip {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--line);
   font-weight: 700;
@@ -1035,7 +1071,7 @@ h2 {
   position: relative;
   height: 28px;
   margin-bottom: 16px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--line);
   overflow: hidden;
 }
@@ -1137,7 +1173,7 @@ h2 {
   margin: 14px 0 0;
   padding: 10px 14px;
   border-left: 4px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface);
   font-size: 0.875rem;
 }
@@ -1173,7 +1209,7 @@ h2 {
   display: block;
   width: 100%;
   min-height: 0;
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius);
   background: var(--accent);
   opacity: 0.55;
 }
@@ -1184,7 +1220,7 @@ h2 {
 
 .bar-col.sel {
   background: color-mix(in srgb, var(--line) 50%, transparent);
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius);
 }
 
 .bar-axis {
@@ -1220,7 +1256,7 @@ h2 {
 .rate-track {
   display: block;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: var(--line);
   overflow: hidden;
 }
@@ -1228,7 +1264,7 @@ h2 {
 .rate-fill {
   display: block;
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: var(--accent);
 }
 
@@ -1289,7 +1325,7 @@ h2 {
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--bg);
   border: 1px solid var(--line);
 }
@@ -1297,7 +1333,7 @@ h2 {
 .segmented button {
   min-height: 38px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: none;
   font-size: 0.875rem;
 }
@@ -1369,7 +1405,7 @@ h2 {
   max-height: 80dvh;
   overflow-y: auto;
   padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--radius);
   background: var(--surface);
   box-shadow: 0 -8px 30px rgb(0 0 0 / 0.2);
 }
@@ -1391,7 +1427,7 @@ h2 {
   position: relative;
   height: 44px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--bg);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
@@ -1419,7 +1455,7 @@ h2 {
   display: inline-block;
   margin-bottom: 8px;
   padding: 4px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-weight: 700;
 }
 
@@ -1466,4 +1502,675 @@ h2 {
 .field-table.plain td {
   padding: 8px 6px;
   white-space: nowrap;
+}
+
+/* =====================================================================
+   Nuller Design System に合わせた部品の見た目
+   （nuller.css の nl-btn / nl-card / nl-field / nl-alert / nl-toast などと同じ値）
+   ===================================================================== */
+
+button {
+  letter-spacing: inherit;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+a {
+  color: var(--info);
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  a:hover {
+    text-decoration: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* アイコン（Material Symbols Outlined） */
+.nl-icon {
+  display: inline-block;
+  font-family: 'Material Symbols Outlined';
+  font-size: 1.5rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'liga';
+  font-variation-settings: 'FILL' var(--nl-icon-fill, 0), 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  /* フォントが届くまでアイコン名の文字が見えないように */
+  overflow: hidden;
+  max-width: 1em;
+}
+
+.nl-icon-fill {
+  --nl-icon-fill: 1;
+}
+
+.ext-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ext-link .nl-icon {
+  font-size: 1em;
+}
+
+.icon {
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .icon:hover {
+    background: var(--hover);
+  }
+}
+
+/* ボタン：主ボタン＝nl-btn-dark、副ボタン＝nl-btn-outline（線 2px・角 4px） */
+.primary,
+.secondary,
+.count-buttons button {
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  font-weight: 700;
+  transition:
+    background-color var(--nl-duration) var(--nl-ease),
+    color var(--nl-duration) var(--nl-ease);
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.secondary,
+.count-buttons button {
+  background: transparent;
+  color: var(--accent);
+}
+
+@media (hover: hover) {
+  .primary:not(:disabled):hover {
+    background: var(--accent-ink);
+    color: var(--accent);
+  }
+
+  .secondary:not(:disabled):hover,
+  .count-buttons button:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+
+.primary:disabled,
+.secondary:disabled {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  opacity: 0.4;
+  font-weight: 700;
+}
+
+.secondary:disabled {
+  background: transparent;
+  color: var(--accent);
+}
+
+/* カード：枠 1px・影なし・押せるものはホバーで薄い灰色 */
+.mode,
+.row,
+.stat,
+.level-card,
+.card,
+.field-card,
+.copy-target,
+.wrong-list li,
+.typing-review li,
+.achievements li,
+.field-table {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.mode,
+.row {
+  transition: background-color var(--nl-duration) var(--nl-ease);
+}
+
+@media (hover: hover) {
+  .mode:not(:disabled):hover,
+  .row:hover {
+    background: var(--hover);
+  }
+}
+
+.mode:not(:disabled):active {
+  transform: none;
+  background: var(--hover);
+}
+
+.row:active {
+  background: var(--hover);
+}
+
+/* 節の見出し：下線 4px（nl-heading） */
+.section-title {
+  margin: 28px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 4px solid var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 日付・ラベル（nl-meta） */
+.q-meta,
+.resume-label,
+.stat-label,
+.progress-text {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* 分類のタグ（nl-tag）：色を付けない */
+.tag {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--nl-soft);
+  color: var(--nl-ink);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+/* 状態のバッジ（nl-badge-success）：色と言葉で示す */
+.badge {
+  padding: 1px 8px;
+  border-radius: var(--radius);
+  background: var(--nl-success);
+  color: var(--nl-paper);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* 入力欄（nl-field）：線 2px、ホバーで ink */
+.typing-input {
+  border: 2px solid var(--muted);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color var(--nl-duration) var(--nl-ease);
+}
+
+.typing-input::placeholder {
+  color: var(--muted);
+}
+
+@media (hover: hover) {
+  .typing-input:hover {
+    border-color: var(--ink);
+  }
+}
+
+.typing-input:focus {
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* 問題文は長い文章なので行間を広く（leading-nl-body） */
+.q-text {
+  line-height: 2;
+}
+
+/* 選択肢：押せるカード。正誤は色だけでなくアイコンでも示す */
+.choice {
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: background-color var(--nl-duration) var(--nl-ease);
+}
+
+@media (hover: hover) {
+  .choice:not(:disabled):hover {
+    background: var(--hover);
+  }
+}
+
+.choice:not(:disabled):active {
+  background: var(--hover);
+}
+
+.choice-label {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.choice.correct {
+  border: 2px solid var(--ok);
+  background: var(--ok-bg);
+}
+
+.choice.wrong {
+  border: 2px solid var(--ng);
+  background: var(--ng-bg);
+}
+
+.choice.correct .choice-label,
+.choice.wrong .choice-label {
+  color: var(--nl-paper);
+}
+
+.choice.selected {
+  border: 2px solid var(--ink);
+  background: var(--hover);
+}
+
+.choice.selected .choice-label {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.choice-mark {
+  margin-left: auto;
+  flex: none;
+}
+
+.choice.correct .choice-mark {
+  color: var(--ok);
+}
+
+.choice.wrong .choice-mark {
+  color: var(--ng);
+}
+
+/* アラート（nl-alert）：文字は ink、色はアイコンに持たせる */
+.nl-alert,
+.verdict,
+.advice,
+.pass-badge {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--hover);
+  color: var(--ink);
+  --nl-icon-fill: 1;
+}
+
+.nl-alert-label {
+  margin-right: 8px;
+  font-weight: 700;
+}
+
+.nl-alert > .nl-icon {
+  flex: none;
+}
+
+.nl-alert-warning {
+  background: var(--warn-bg);
+}
+
+.nl-alert-warning > .nl-icon {
+  color: var(--nl-warning);
+}
+
+.figure-note {
+  margin-top: 12px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.verdict {
+  display: grid;
+  gap: 4px;
+  border-left: 0;
+}
+
+.verdict.ok {
+  background: var(--ok-bg);
+}
+
+.verdict.ng {
+  background: var(--ng-bg);
+}
+
+.verdict strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.125rem;
+  color: var(--ink);
+}
+
+.verdict.ok strong .nl-icon {
+  color: var(--ok);
+}
+
+.verdict.ng strong .nl-icon {
+  color: var(--ng);
+}
+
+.xp-gain {
+  color: var(--ink);
+}
+
+.advice {
+  border-left: 0;
+  background: var(--info-soft);
+}
+
+.pass-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+}
+
+.pass-badge.ok {
+  background: var(--ok-bg);
+  color: var(--ink);
+}
+
+.pass-badge.ok .nl-icon {
+  color: var(--ok);
+}
+
+.pass-badge.ng {
+  background: var(--ng-bg);
+  color: var(--ink);
+}
+
+.pass-badge.ng .nl-icon {
+  color: var(--ng);
+}
+
+.ok-text,
+.ng-text {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.ok-text .nl-icon,
+.ng-text .nl-icon {
+  font-size: 1.125rem;
+  vertical-align: -4px;
+  margin-right: 2px;
+}
+
+.ok-text .nl-icon {
+  color: var(--ok);
+}
+
+.ng-text .nl-icon {
+  color: var(--ng);
+}
+
+/* 進捗バー：ink（UI の枠はモノクロ） */
+.progress,
+.xp-bar,
+.mini-bar,
+.rate-track,
+.timer {
+  background: var(--nl-mist);
+  border-radius: var(--radius);
+}
+
+:root[data-theme='dark'] .progress,
+:root[data-theme='dark'] .xp-bar,
+:root[data-theme='dark'] .mini-bar,
+:root[data-theme='dark'] .rate-track,
+:root[data-theme='dark'] .timer {
+  background: var(--nl-charcoal);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .progress,
+  :root:not([data-theme='light']) .xp-bar,
+  :root:not([data-theme='light']) .mini-bar,
+  :root:not([data-theme='light']) .rate-track,
+  :root:not([data-theme='light']) .timer {
+    background: var(--nl-charcoal);
+  }
+}
+
+.mini-bar > span {
+  background: var(--ink);
+}
+
+/* 連続日数・コンボ：文字は ink、色はアイコンだけ */
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+}
+
+.streak .nl-icon {
+  font-size: 1.25rem;
+  color: var(--nl-warning);
+}
+
+.combo,
+.new-record {
+  color: var(--ink);
+}
+
+.bookmark,
+.flag {
+  color: var(--ink);
+}
+
+.ach-mark {
+  color: var(--muted);
+}
+
+.achievements .got .ach-mark {
+  color: var(--nl-warning);
+}
+
+.typing-review .ok .mark {
+  color: var(--ok);
+}
+
+.typing-review .ng .mark {
+  color: var(--ng);
+}
+
+.typing-review .mark {
+  font-size: 1.25rem;
+}
+
+/* 設定のテーマ・文字サイズ：タブ（nl-tab）の見た目 */
+.segmented {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+.segmented button {
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--sub);
+  transition: color var(--nl-duration) var(--nl-ease);
+}
+
+.segmented button.on {
+  border-bottom-color: var(--ink);
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+
+/* スイッチ（nl-switch） */
+.toggle input {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  border-radius: 9999px;
+  background: var(--muted);
+  cursor: pointer;
+  transition: background-color var(--nl-duration) var(--nl-ease);
+}
+
+.toggle input::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--nl-paper);
+  transition: translate var(--nl-duration) var(--nl-ease);
+}
+
+.toggle input:checked {
+  background: var(--ink);
+}
+
+.toggle input:checked::before {
+  translate: 20px 0;
+  background: var(--surface);
+}
+
+/* 重なり（nl の z-index とエレベーション） */
+.topbar {
+  z-index: 50;
+}
+
+.sheet {
+  z-index: 70;
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: var(--nl-shadow-float);
+}
+
+/* トースト（nl-toast）：右下から出る。下部ボタンに重ならない位置 */
+.toasts {
+  top: auto;
+  left: auto;
+  right: 16px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 80;
+  width: min(calc(100vw - 32px), 384px);
+  transform: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--nl-ink);
+  color: var(--nl-paper);
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: var(--nl-shadow-float);
+  animation: nl-slide-up var(--nl-duration) var(--nl-ease);
+}
+
+.toast .nl-icon {
+  color: var(--nl-paper);
+}
+
+@keyframes nl-slide-up {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+
+.combo {
+  animation: none;
+}
+
+/* 模擬試験の一覧 */
+.map-cell {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.map-cell.done {
+  border: 2px solid var(--ink);
+  background: var(--hover);
+  font-weight: 700;
+}
+
+.map-cell.current {
+  outline: 2px solid var(--info);
+}
+
+.map-flag {
+  top: 2px;
+  right: 2px;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.map-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-box {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.legend-box.done {
+  border: 2px solid var(--ink);
+  background: var(--hover);
+}
+
+.legend-flag {
+  font-size: 1rem;
+}
+
+/* 動きを減らす設定では、すべての動きを止める */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

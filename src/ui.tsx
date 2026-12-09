@@ -1,13 +1,32 @@
 import { useEffect } from 'react'
 import { OFFICIAL_URL, type Question } from './data'
 
+/** Material Symbols（Outlined）のアイコン。飾りなので読み上げない */
+export function Icon(props: { name: string; fill?: boolean; className?: string }) {
+  return (
+    <span className={`nl-icon ${props.fill ? 'nl-icon-fill' : ''} ${props.className ?? ''}`} aria-hidden="true">
+      {props.name}
+    </span>
+  )
+}
+
+/** 外部サイトへのリンク（印を付ける） */
+export function ExternalLink(props: { href: string; children: React.ReactNode; className?: string }) {
+  return (
+    <a className={`ext-link ${props.className ?? ''}`} href={props.href} target="_blank" rel="noreferrer">
+      {props.children}
+      <Icon name="open_in_new" />
+    </a>
+  )
+}
+
 export const pct = (n: number, d: number) => (d === 0 ? '—' : `${Math.round((n / d) * 100)}%`)
 
 export function TopBar(props: { title: string; onBack: () => void; backLabel?: string; children?: React.ReactNode }) {
   return (
     <header className="topbar">
       <button className="icon" onClick={props.onBack} aria-label={props.backLabel ?? '戻る'}>
-        {props.backLabel ? '×' : '‹'}
+        <Icon name={props.backLabel ? 'close' : 'arrow_back'} />
       </button>
       <h1>{props.title}</h1>
       {props.children && <div className="topbar-extra">{props.children}</div>}
@@ -25,12 +44,14 @@ export function QuestionBody({ q }: { q: Question }) {
         <span className="tag">{q.field}</span>
       </div>
       {q.hasFigure && (
-        <div className="figure-note">
-          この問題には図・表があります。図表はデータに含まれていないため、
-          <a href={OFFICIAL_URL} target="_blank" rel="noreferrer">
-            公式の問題冊子（PDF）
-          </a>
-          を参照してください。
+        <div className="nl-alert nl-alert-warning figure-note" role="note">
+          <Icon name="image" fill />
+          <div>
+            <strong className="nl-alert-label">図表あり</strong>
+            この問題の図・表はデータに含まれていません。
+            <ExternalLink href={OFFICIAL_URL}>公式の問題冊子（PDF）</ExternalLink>
+            を参照してください。
+          </div>
         </div>
       )}
       <p className="q-text">{q.question}</p>
@@ -51,6 +72,7 @@ export function Toasts(props: { items: string[]; onDone: () => void }) {
     <div className="toasts" role="status" aria-live="polite">
       {items.map((t, i) => (
         <div key={`${t}-${i}`} className="toast">
+          <Icon name={t.startsWith('レベル') ? 'arrow_upward' : 'workspace_premium'} fill />
           {t}
         </div>
       ))}

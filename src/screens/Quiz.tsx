@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { choiceOrder, explainSearchUrl } from '../choices'
 import { BY_ID, CHOICE_LABELS, FIELDS, shuffle } from '../data'
 import type { Session } from '../storage'
-import { pct, QuestionBody, TopBar } from '../ui'
+import { ExternalLink, Icon, pct, QuestionBody, TopBar } from '../ui'
 
 export const isFinished = (s: Session) => s.answers.every((a) => a !== null)
 export const answeredCount = (s: Session) => s.answers.filter((a) => a !== null).length
@@ -66,7 +66,7 @@ export function Quiz(props: {
     <main className="page quiz">
       <header className="topbar">
         <button className="icon" onClick={props.onQuit} aria-label="中断してホームへ">
-          ×
+          <Icon name="close" />
         </button>
         <div className="progress-wrap">
           <div className="progress-text">
@@ -89,7 +89,7 @@ export function Quiz(props: {
           aria-pressed={props.bookmarked}
           aria-label={props.bookmarked ? 'ブックマークを外す' : 'ブックマークする'}
         >
-          {props.bookmarked ? '★' : '☆'}
+          <Icon name="bookmark" fill={props.bookmarked} />
         </button>
       </header>
 
@@ -108,6 +108,8 @@ export function Quiz(props: {
               <button className={`choice ${state}`} disabled={answered} onClick={() => onAnswer(i)}>
                 <span className="choice-label">{CHOICE_LABELS[pos]}</span>
                 <span className="choice-text">{q.choices[i]}</span>
+                {state === 'correct' && <Icon name="check_circle" fill className="choice-mark" />}
+                {state === 'wrong' && <Icon name="cancel" fill className="choice-mark" />}
               </button>
             </li>
           )
@@ -117,7 +119,10 @@ export function Quiz(props: {
       {answered && (
         <div className={`verdict ${chosen === q.answer ? 'ok' : 'ng'}`} role="status">
           <div className="verdict-head">
-            <strong>{chosen === q.answer ? '正解' : '不正解'}</strong>
+            <strong>
+              <Icon name={chosen === q.answer ? 'check_circle' : 'cancel'} fill />
+              {chosen === q.answer ? '正解' : '不正解'}
+            </strong>
             <span className="xp-gain">+{gain} XP</span>
           </div>
           <span>
@@ -126,9 +131,7 @@ export function Quiz(props: {
           </span>
           <span className="muted small">
             解説は未収録です。
-            <a href={explainSearchUrl(q.exam, q.no)} target="_blank" rel="noreferrer">
-              解説を検索
-            </a>
+            <ExternalLink href={explainSearchUrl(q.exam, q.no)}>解説を検索</ExternalLink>
           </span>
         </div>
       )}
@@ -210,9 +213,9 @@ export function Result(props: { session: Session; onRetry: (ids: string[]) => vo
                   <br />
                   <span className="muted">あなた：{q.choices[a!]}</span>
                 </p>
-                <a className="small" href={explainSearchUrl(q.exam, q.no)} target="_blank" rel="noreferrer">
+                <ExternalLink className="small" href={explainSearchUrl(q.exam, q.no)}>
                   解説を検索
-                </a>
+                </ExternalLink>
               </li>
             ))}
           </ul>

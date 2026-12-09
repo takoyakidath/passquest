@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { EXAMS, FIELDS, OFFICIAL_URL, QUESTIONS, type Field } from '../data'
 import { ACHIEVEMENTS, currentStreak, dayKey, examCleared, levelInfo, type GameState } from '../game'
 import type { History, Session } from '../storage'
-import { TopBar } from '../ui'
+import { ExternalLink, Icon, TopBar } from '../ui'
 import { answeredCount, isFinished } from './Quiz'
 
 export function Home(props: {
@@ -40,12 +40,7 @@ export function Home(props: {
           <p className="sub">ITパスポート 公開問題 {QUESTIONS.length}問</p>
         </div>
         <button className="icon" onClick={props.onSettings} aria-label="設定">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
-            />
-          </svg>
+          <Icon name="settings" />
         </button>
       </header>
 
@@ -54,7 +49,10 @@ export function Home(props: {
           <span className="level">
             <small>Lv</small> {lv.level}
           </span>
-          <span className="streak">{streak > 0 ? `${streak}日連続` : '今日はまだ解いていません'}</span>
+          <span className="streak">
+            {streak > 0 && <Icon name="local_fire_department" fill />}
+            {streak > 0 ? `${streak}日連続` : '今日はまだ解いていません'}
+          </span>
         </div>
         <div className="xp-bar" role="progressbar" aria-valuenow={lv.into} aria-valuemax={lv.need}>
           <div style={{ width: `${(lv.into / lv.need) * 100}%` }} />
@@ -107,7 +105,7 @@ export function Home(props: {
         />
         <ModeButton
           title="ブックマーク"
-          desc={counts.bookmarks > 0 ? `☆を付けた ${counts.bookmarks}問` : '問題画面の☆で追加'}
+          desc={counts.bookmarks > 0 ? `保存した ${counts.bookmarks}問` : '問題画面のしおりで保存'}
           disabled={counts.bookmarks === 0}
           onClick={props.onBookmarks}
         />
@@ -161,9 +159,7 @@ export function Home(props: {
       <footer className="foot">
         <p>
           出典：IPA 情報処理推進機構「ITパスポート試験 公開問題」。問題文はOCRで起こしたもので、誤字を含むことがあります。
-          <a href={OFFICIAL_URL} target="_blank" rel="noreferrer">
-            公式の公開問題
-          </a>
+          <ExternalLink href={OFFICIAL_URL}>公式の公開問題</ExternalLink>
         </p>
       </footer>
     </main>
@@ -257,7 +253,7 @@ export function Achievements(props: { game: GameState; onBack: () => void }) {
         {ACHIEVEMENTS.map((a) => (
           <li key={a.id} className={unlocked.has(a.id) ? 'got' : 'locked'}>
             <span className="ach-mark" aria-hidden>
-              {unlocked.has(a.id) ? '★' : '☆'}
+              <Icon name={unlocked.has(a.id) ? 'workspace_premium' : 'lock'} fill={unlocked.has(a.id)} />
             </span>
             <span className="ach-title">{a.title}</span>
             <span className="ach-desc">{a.desc}</span>
@@ -313,8 +309,8 @@ export function Search(props: { history: History; bookmarks: string[]; onBack: (
               <button className="row" onClick={() => props.onStart(`${q.exam} 問${q.no}`, [q.id])}>
                 <span className="row-meta">
                   {q.exam} 問{q.no} ・ {q.field}
-                  {props.bookmarks.includes(q.id) && ' ・ ★'}
-                  {r && (r.lastCorrect ? ' ・ 前回○' : ' ・ 前回×')}
+                  {props.bookmarks.includes(q.id) && ' ・ 保存済み'}
+                  {r && (r.lastCorrect ? ' ・ 前回 正解' : ' ・ 前回 不正解')}
                 </span>
                 <span className="search-q">{q.question}</span>
               </button>
