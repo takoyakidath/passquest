@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { downloadBackup, restoreBackup } from '../backup'
 import { OFFICIAL_URL } from '../data'
-import type { Settings } from '../storage'
+import { DAILY_GOALS, type Settings } from '../storage'
 import { ExternalLink, TopBar } from '../ui'
 
 function Segmented<T extends string>(props: {
@@ -86,6 +86,12 @@ export function SettingsScreen(props: {
             { value: 'l', label: '大' },
           ]}
           onChange={(fontSize) => onChange({ ...settings, fontSize })}
+        />
+        <Segmented
+          label="1日の目標"
+          value={String(settings.dailyGoal)}
+          options={DAILY_GOALS.map((n) => ({ value: String(n), label: n === 0 ? 'なし' : `${n}問` }))}
+          onChange={(v) => onChange({ ...settings, dailyGoal: Number(v) })}
         />
         <label className="setting toggle">
           <span>

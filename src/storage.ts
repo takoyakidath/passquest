@@ -121,9 +121,13 @@ export type Settings = {
   fontSize: 's' | 'm' | 'l'
   /** 4択の選択肢の並びを問題ごとに入れ替える（位置で覚えてしまうのを防ぐ） */
   shuffleChoices: boolean
+  /** 1日に解く問題数の目標（0 なら目標なし） */
+  dailyGoal: number
 }
 
-export const defaultSettings = (): Settings => ({ theme: 'auto', fontSize: 'm', shuffleChoices: false })
+export const DAILY_GOALS = [0, 10, 20, 30, 50] as const
+
+export const defaultSettings = (): Settings => ({ theme: 'auto', fontSize: 'm', shuffleChoices: false, dailyGoal: 20 })
 export const loadSettings = (): Settings => ({ ...defaultSettings(), ...read<Partial<Settings>>(SETTINGS_KEY, {}) })
 export const saveSettings = (s: Settings) => write(SETTINGS_KEY, s)
 

@@ -151,6 +151,15 @@ export default function App() {
     if (level > shownLevel) setToasts((t) => [...t, `レベル ${level} にアップ！`])
   }
 
+  // 今日の目標に届いたら通知
+  const todayCount = game.lastDay ? (game.daily[game.lastDay]?.n ?? 0) : 0
+  const [shownToday, setShownToday] = useState(todayCount)
+  if (todayCount !== shownToday) {
+    setShownToday(todayCount)
+    const goal = settings.dailyGoal
+    if (goal > 0 && shownToday < goal && todayCount >= goal) setToasts((t) => [...t, `今日の目標 ${goal}問を達成`])
+  }
+
   const reviewIds = useMemo(() => wrongIds(history).filter((id) => BY_ID.has(id)), [history])
   const due = useMemo(() => dueIds(history).filter((id) => BY_ID.has(id)), [history])
   const unseen = useMemo(() => QUESTIONS.filter((q) => !history[q.id]).map((q) => q.id), [history])
@@ -356,6 +365,7 @@ export default function App() {
         session={session}
         counts={{ review: reviewIds.length, due: due.length, unseen: unseen.length, bookmarks: validBookmarks.length }}
         hasMock={!!mock && !mock.finished}
+        dailyGoal={settings.dailyGoal}
         onResume={() => setScreen(session && isFinished(session) ? 'result' : 'quiz')}
         onExams={() => setScreen('exams')}
         onFields={() => setScreen('fields')}

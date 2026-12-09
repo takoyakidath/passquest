@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { BY_ID, EXAMS, FIELDS, QUESTIONS } from '../data'
 import { recentDays, type GameState } from '../game'
 import { MAX_BOX, type History } from '../storage'
-import { pct, TopBar } from '../ui'
+import { Icon, pct, TopBar } from '../ui'
 
 const DAYS = 14
 
@@ -136,9 +136,13 @@ export function Stats(props: { history: History; game: GameState; onBack: () => 
       </div>
 
       {weakest && (
-        <p className="advice">
-          いちばん正答率が低いのは<strong>{weakest.label}</strong>（{pct(weakest.c, weakest.a)}）です。分野別モードで重点的に解くのがおすすめです。
-        </p>
+        <div className="nl-alert advice">
+          <Icon name="lightbulb" fill />
+          <p>
+            いちばん正答率が低いのは<strong>{weakest.label}</strong>（{pct(weakest.c, weakest.a)}
+            ）です。分野別モードで重点的に解くのがおすすめです。
+          </p>
+        </div>
       )}
 
       <DailyChart game={game} />

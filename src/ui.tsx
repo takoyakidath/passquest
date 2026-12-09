@@ -72,7 +72,7 @@ export function Toasts(props: { items: string[]; onDone: () => void }) {
     <div className="toasts" role="status" aria-live="polite">
       {items.map((t, i) => (
         <div key={`${t}-${i}`} className="toast">
-          <Icon name={t.startsWith('レベル') ? 'arrow_upward' : 'workspace_premium'} fill />
+          <Icon name={t.startsWith('レベル') ? 'arrow_upward' : t.startsWith('今日の目標') ? 'check_circle' : 'workspace_premium'} fill />
           {t}
         </div>
       ))}

@@ -2174,3 +2174,124 @@ a {
     transition: none !important;
   }
 }
+
+/* 助言（情報のアラート） */
+.advice {
+  margin: 16px 0;
+}
+
+.advice > .nl-icon {
+  color: var(--info);
+}
+
+.advice p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* 今日の目標 */
+.daily-goal {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.daily-goal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+}
+
+.daily-goal-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.daily-goal-label .nl-icon {
+  font-size: 1.125rem;
+}
+
+.goal-done {
+  color: var(--ok);
+}
+
+.daily-goal-count {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--hover);
+}
+
+.goal-bar > div {
+  height: 100%;
+  background: var(--ink);
+  transition: width var(--nl-duration) var(--nl-ease);
+}
+
+/* 検索欄（nl-field-icon） */
+.search-field {
+  position: relative;
+}
+
+.search-field .typing-input {
+  padding-left: 44px;
+  padding-right: 48px;
+}
+
+.search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  translate: 0 -50%;
+  font-size: 1.25rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search-clear {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  translate: 0 -50%;
+  width: 44px;
+  height: 44px;
+}
+
+/* 結果が空のとき（nl-message） */
+.empty-message {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--sub);
+}
+
+.empty-icon {
+  font-size: 3rem;
+  max-width: none;
+  color: var(--muted);
+}
+
+.empty-title {
+  margin: 12px 0 8px;
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+
+.empty-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.8;
+}

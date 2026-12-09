@@ -5,11 +5,39 @@ import type { History, Session } from '../storage'
 import { ExternalLink, Icon, TopBar } from '../ui'
 import { answeredCount, isFinished } from './Quiz'
 
+/** 今日の目標（解いた問題数）の進み具合 */
+function DailyGoal({ done, goal }: { done: number; goal: number }) {
+  const reached = done >= goal
+  return (
+    <div className="daily-goal">
+      <div className="daily-goal-head">
+        <span className="daily-goal-label">
+          {reached ? <Icon name="check_circle" fill className="goal-done" /> : <Icon name="flag" />}
+          {reached ? '今日の目標を達成' : '今日の目標'}
+        </span>
+        <span className="daily-goal-count">
+          {done} / {goal}問
+        </span>
+      </div>
+      <div
+        className="goal-bar"
+        role="progressbar"
+        aria-label="今日の目標"
+        aria-valuenow={Math.min(done, goal)}
+        aria-valuemax={goal}
+      >
+        <div style={{ width: `${Math.min(1, done / goal) * 100}%` }} />
+      </div>
+    </div>
+  )
+}
+
 export function Home(props: {
   game: GameState
   session: Session | null
   counts: { review: number; due: number; unseen: number; bookmarks: number }
   hasMock: boolean
+  dailyGoal: number
   onResume: () => void
   onExams: () => void
   onFields: () => void
@@ -59,8 +87,9 @@ export function Home(props: {
         </div>
         <div className="level-meta">
           <span>次のレベルまで {lv.need - lv.into} XP</span>
-          <span>今日 {today?.n ?? 0}問</span>
+          {props.dailyGoal === 0 && <span>今日 {today?.n ?? 0}問</span>}
         </div>
+        {props.dailyGoal > 0 && <DailyGoal done={today?.n ?? 0} goal={props.dailyGoal} />}
       </section>
 
       {session && unfinished && (
@@ -282,16 +311,24 @@ export function Search(props: { history: History; bookmarks: string[]; onBack: (
   return (
     <main className="page">
       <TopBar title="問題を探す" onBack={props.onBack} />
-      <input
-        className="typing-input"
-        type="search"
-        value={query}
-        autoFocus
-        placeholder="例：ディープラーニング、RPA、ISMS"
-        aria-label="検索する言葉"
-        onChange={(e) => setQuery(e.target.value)}
-      />
-      {query.trim() !== '' && (
+      <div className="search-field">
+        <Icon name="search" className="search-icon" />
+        <input
+          className="typing-input"
+          type="search"
+          value={query}
+          autoFocus
+          placeholder="例：ディープラーニング、RPA、ISMS"
+          aria-label="検索する言葉"
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {query !== '' && (
+          <button type="button" className="icon search-clear" aria-label="入力を消す" onClick={() => setQuery('')}>
+            <Icon name="close" />
+          </button>
+        )}
+      </div>
+      {query.trim() !== '' && hits.length > 0 && (
         <div className="search-head">
           <span className="muted small">{hits.length}問 見つかりました{hits.length > 50 && '（先頭50問を表示）'}</span>
           {hits.length > 0 && (
@@ -299,6 +336,13 @@ export function Search(props: { history: History; bookmarks: string[]; onBack: (
               この{hits.length}問を解く
             </button>
           )}
+        </div>
+      )}
+      {query.trim() !== '' && hits.length === 0 && (
+        <div className="empty-message">
+          <Icon name="search_off" className="empty-icon" />
+          <p className="empty-title">見つかりませんでした</p>
+          <p className="empty-text">言葉を短くするか、別の言い方（略語・カタカナなど）で探してください。</p>
         </div>
       )}
       <ul className="list search-list">
