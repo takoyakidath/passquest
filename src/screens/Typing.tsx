@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CHOICE_LABELS, shuffle } from '../data'
 import { COPY_TERMS, isCorrectTyping, normalizeTyping, TERM_QUESTIONS, type CopyTerm } from '../typing'
+import { read, write } from '../storage'
 import { Icon, QuestionBody, TopBar } from '../ui'
 
 /** IME 変換中の Enter を答えとして扱わない */
@@ -19,6 +20,16 @@ const RECALL_COUNT = 10
 /** ヒント段階ごとの得点倍率：なし／文字数と頭文字／選択肢を表示 */
 const HINT_RATE = [1, 0.7, 0.4]
 
+/** 難しさ：はじめから出しておくヒントの段階。最初はやさしいから始めて挫折しにくくする */
+const LEVELS = [
+  { hint: 2, label: 'やさしい', desc: '選択肢を見ながら打てます' },
+  { hint: 1, label: 'ふつう', desc: '文字数と頭文字のヒントつきです' },
+  { hint: 0, label: 'むずかしい', desc: 'ヒントなしで思い出します' },
+] as const
+const LEVEL_KEY = 'passquest:v1:recall-level'
+/** この問題数以上正解したら、ひとつ上の難しさをすすめる */
+const LEVEL_UP_AT = 8
+
 type RecallResult = { id: string; input: string; correct: boolean; selfJudged: boolean; points: number }
 
 function recallPoints(seconds: number, hint: number) {
@@ -35,7 +46,12 @@ export function RecallGame(props: {
   const [ids, setIds] = useState(() => shuffle(TERM_QUESTIONS).slice(0, RECALL_COUNT))
   const [index, setIndex] = useState(0)
   const [input, setInput] = useState('')
-  const [hint, setHint] = useState(0)
+  const [level, setLevel] = useState(() => {
+    const v = read<number>(LEVEL_KEY, 0)
+    return v >= 0 && v < LEVELS.length ? v : 0
+  })
+  const baseHint = LEVELS[level].hint
+  const [hint, setHint] = useState<number>(baseHint)
   const [current, setCurrent] = useState<RecallResult | null>(null)
   const [results, setResults] = useState<RecallResult[]>([])
   const [startedAt, setStartedAt] = useState(() => Date.now())
@@ -72,7 +88,7 @@ export function RecallGame(props: {
     setResults(all)
     setCurrent(null)
     setInput('')
-    setHint(0)
+    setHint(baseHint)
     if (index + 1 >= ids.length) {
       setFinished(true)
       props.onFinish(all.reduce((s, r) => s + r.points, 0))
@@ -82,11 +98,19 @@ export function RecallGame(props: {
     }
   }
 
+  const changeLevel = (l: number) => {
+    setLevel(l)
+    write(LEVEL_KEY, l)
+    // 答える前なら、ヒントを増やす方向だけすぐ反映する（見たヒントは取り消せない）
+    if (!current) setHint((h) => Math.max(h, LEVELS[l].hint))
+  }
+
   const restart = () => {
     setIds(shuffle(TERM_QUESTIONS).slice(0, RECALL_COUNT))
     setPrevBest(props.best)
     setIndex(0)
     setResults([])
+    setHint(baseHint)
     setFinished(false)
     setStartedAt(Date.now())
   }
@@ -104,6 +128,17 @@ export function RecallGame(props: {
           <div className="score-rate">
             {okCount} / {results.length} 問正解
           </div>
+          {okCount >= LEVEL_UP_AT && level < LEVELS.length - 1 && (
+            <div className="nl-alert level-up-note">
+              <Icon name="arrow_upward" fill />
+              <p>
+                よくできました。次は「{LEVELS[level + 1].label}」に挑戦してみましょう。
+                <button className="link" onClick={() => changeLevel(level + 1)}>
+                  「{LEVELS[level + 1].label}」にする
+                </button>
+              </p>
+            </div>
+          )}
           <div className="score-sub">
             {score > prevBest ? <span className="new-record">ベスト更新！</span> : <span>ベスト {prevBest}点</span>}
             <span>獲得 {results.reduce((s, r) => s + (r.correct ? 15 : 1), 0)} XP</span>
@@ -141,6 +176,24 @@ export function RecallGame(props: {
       <TopBar title={`用語タイピング ${index + 1} / ${ids.length}`} onBack={props.onQuit} backLabel="やめる">
         <span className="score-chip">{score}点</span>
       </TopBar>
+
+      <div className="level-picker" role="radiogroup" aria-label="難しさ">
+        {LEVELS.map((l, i) => (
+          <button
+            key={l.label}
+            type="button"
+            role="radio"
+            aria-checked={level === i}
+            className={level === i ? 'on' : ''}
+            onClick={() => changeLevel(i)}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+      {index === 0 && !current && (
+        <p className="small muted level-desc">{LEVELS[level].desc}。慣れたら難しさを上げると高得点になります。</p>
+      )}
 
       <QuestionBody q={q} />
 
@@ -190,7 +243,7 @@ export function RecallGame(props: {
             </button>
             <div className="typing-sub">
               <button type="button" className="secondary" disabled={hint >= 2} onClick={() => setHint(hint + 1)}>
-                {hint === 0 ? 'ヒント（-30%）' : hint === 1 ? '選択肢を見る（-60%）' : 'ヒント済み'}
+                {hint === 0 ? 'ヒント（-30%）' : hint === 1 ? '選択肢を見る（-60%）' : '選択肢を表示中'}
               </button>
               <button type="button" className="secondary" onClick={() => submit(true)}>
                 パス

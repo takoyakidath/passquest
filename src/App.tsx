@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { BY_ID, QUESTIONS, shuffle } from './data'
 import {
@@ -37,6 +37,16 @@ import { SettingsScreen } from './screens/Settings'
 import { Stats } from './screens/Stats'
 import { CopyGame, RecallGame } from './screens/Typing'
 import { Toasts } from './ui'
+import { downloadSync, driveAvailable, getToken, hasToken, preloadGis, signOut, uploadSync } from './drive'
+import { forgetSync, isConnected, lastSyncedAt, loadBase, markSynced, mergeSync } from './sync'
+
+export type SyncStatus = {
+  available: boolean
+  connected: boolean
+  busy: boolean
+  error: string | null
+  lastAt: number | null
+}
 
 type Screen =
   | 'home'
@@ -107,6 +117,61 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [toasts, setToasts] = useState<string[]>([])
   const clearToasts = useCallback(() => setToasts([]), [])
+
+  // Google ドライブとの同期
+  const [sync, setSync] = useState<SyncStatus>(() => ({
+    available: driveAvailable,
+    connected: driveAvailable && isConnected(),
+    busy: false,
+    error: null,
+    lastAt: lastSyncedAt(),
+  }))
+  const syncing = useRef(false)
+  const runSync = async (interactive: boolean) => {
+    if (syncing.current) return
+    syncing.current = true
+    setSync((s) => ({ ...s, busy: true, error: null }))
+    try {
+      await getToken(interactive)
+      const remote = await downloadSync()
+      const local = { history, game, bookmarks }
+      const merged = remote ? mergeSync(local, remote.data, loadBase()) : local
+      await uploadSync(merged, remote?.fileId ?? null)
+      const at = Date.now()
+      markSynced(merged, at)
+      setHistory(merged.history)
+      setGame(merged.game)
+      setBookmarks(merged.bookmarks)
+      setSync((s) => ({ ...s, connected: true, busy: false, lastAt: at }))
+      if (interactive) setToasts((t) => [...t, 'Google ドライブと同期しました'])
+    } catch (e) {
+      setSync((s) => ({ ...s, busy: false, error: e instanceof Error ? e.message : '同期できませんでした' }))
+    } finally {
+      syncing.current = false
+    }
+  }
+  const disconnect = () => {
+    signOut()
+    forgetSync()
+    setSync((s) => ({ ...s, connected: false, error: null, lastAt: null }))
+  }
+  // 1回つないだ端末では、ボタンを押したときにすぐログイン画面を出せるよう先に読み込む
+  useEffect(() => {
+    if (sync.connected) preloadGis().catch(() => {})
+  }, [sync.connected])
+  // ログイン中（約1時間）は、問題を解き終えてホームに戻るたびに自動で同期する
+  const runSyncRef = useRef(runSync)
+  useEffect(() => {
+    runSyncRef.current = runSync
+  })
+  const prevScreen = useRef(screen)
+  useEffect(() => {
+    const prev = prevScreen.current
+    prevScreen.current = screen
+    if (screen === 'home' && prev !== 'home' && prev !== 'settings' && sync.connected && hasToken()) {
+      void runSyncRef.current(false)
+    }
+  }, [screen, sync.connected])
 
   useEffect(() => {
     saveHistory(history)
@@ -311,7 +376,17 @@ export default function App() {
       case 'stats':
         return <Stats history={history} game={game} onBack={home} />
       case 'settings':
-        return <SettingsScreen settings={settings} onChange={setSettings} onReset={reset} onBack={home} />
+        return (
+          <SettingsScreen
+            settings={settings}
+            onChange={setSettings}
+            onReset={reset}
+            onBack={home}
+            sync={sync}
+            onSync={() => void runSync(true)}
+            onDisconnect={disconnect}
+          />
+        )
       case 'search':
         return <Search history={history} bookmarks={validBookmarks} onBack={home} onStart={start} />
       case 'mockIntro':
@@ -366,6 +441,8 @@ export default function App() {
         counts={{ review: reviewIds.length, due: due.length, unseen: unseen.length, bookmarks: validBookmarks.length }}
         hasMock={!!mock && !mock.finished}
         dailyGoal={settings.dailyGoal}
+        sync={sync}
+        onSync={() => void runSync(true)}
         onResume={() => setScreen(session && isFinished(session) ? 'result' : 'quiz')}
         onExams={() => setScreen('exams')}
         onFields={() => setScreen('fields')}

@@ -4,6 +4,7 @@ import { ACHIEVEMENTS, currentStreak, dayKey, examCleared, levelInfo, type GameS
 import type { History, Session } from '../storage'
 import { ExternalLink, Icon, TopBar } from '../ui'
 import { answeredCount, isFinished } from './Quiz'
+import type { SyncStatus } from '../App'
 
 /** 今日の目標（解いた問題数）の進み具合 */
 function DailyGoal({ done, goal }: { done: number; goal: number }) {
@@ -38,6 +39,8 @@ export function Home(props: {
   counts: { review: number; due: number; unseen: number; bookmarks: number }
   hasMock: boolean
   dailyGoal: number
+  sync: SyncStatus
+  onSync: () => void
   onResume: () => void
   onExams: () => void
   onFields: () => void
@@ -67,9 +70,22 @@ export function Home(props: {
           <h1>PassQuest</h1>
           <p className="sub">ITパスポート 公開問題 {QUESTIONS.length}問</p>
         </div>
-        <button className="icon" onClick={props.onSettings} aria-label="設定">
-          <Icon name="settings" />
-        </button>
+        <div className="home-actions">
+          {props.sync.available && props.sync.connected && (
+            <button
+              className={`icon ${props.sync.busy ? 'spinning' : ''} ${props.sync.error ? 'sync-error' : ''}`}
+              onClick={props.onSync}
+              disabled={props.sync.busy}
+              aria-label={props.sync.busy ? '同期中' : props.sync.error ? `同期できませんでした。もう一度同期する` : 'Google ドライブと同期'}
+              title={props.sync.error ?? undefined}
+            >
+              <Icon name={props.sync.error ? 'sync_problem' : 'sync'} />
+            </button>
+          )}
+          <button className="icon" onClick={props.onSettings} aria-label="設定">
+            <Icon name="settings" />
+          </button>
+        </div>
       </header>
 
       <section className="level-card" aria-label="レベル">
@@ -99,6 +115,13 @@ export function Home(props: {
           <span className="resume-meta">
             {answeredCount(session)} / {session.ids.length} 問 解答済み
           </span>
+        </button>
+      )}
+      {!unfinished && counts.unseen === QUESTIONS.length && (
+        <button className="resume" onClick={props.onRandom}>
+          <span className="resume-label">はじめての方へ</span>
+          <span className="resume-title">まずは10問、気軽に解いてみる</span>
+          <span className="resume-meta">選ぶとすぐ正解が分かります。間違えた問題は自動で復習に回ります</span>
         </button>
       )}
       {!unfinished && counts.due > 0 && (

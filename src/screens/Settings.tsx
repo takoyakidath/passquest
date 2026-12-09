@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { downloadBackup, restoreBackup } from '../backup'
 import { OFFICIAL_URL } from '../data'
 import { DAILY_GOALS, type Settings } from '../storage'
-import { ExternalLink, TopBar } from '../ui'
+import { ExternalLink, Icon, TopBar } from '../ui'
+import type { SyncStatus } from '../App'
 
 function Segmented<T extends string>(props: {
   label: string
@@ -30,6 +31,52 @@ function Segmented<T extends string>(props: {
   )
 }
 
+const formatTime = (t: number) =>
+  new Date(t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+function SyncCard(props: { sync: SyncStatus; onSync: () => void; onDisconnect: () => void }) {
+  const { sync } = props
+  return (
+    <section className="card" aria-busy={sync.busy}>
+      <div className="card-head">
+        <h2>Google ドライブと同期</h2>
+      </div>
+      <p className="small muted">
+        学習記録（解いた問題・経験値・実績・しおり）を、あなたの Google ドライブのアプリ専用の場所に保存し、スマホとパソコンで同じ記録を使えます。ドライブのほかのファイルは見ません。
+      </p>
+      {sync.connected && (
+        <p className="small sync-state">
+          <Icon name="cloud_done" fill />
+          {sync.busy ? '同期しています…' : sync.lastAt ? `最後の同期：${formatTime(sync.lastAt)}` : 'つながっています'}
+        </p>
+      )}
+      {sync.error && (
+        <div className="nl-alert nl-alert-danger" role="alert">
+          <Icon name="error" fill />
+          <p>{sync.error}</p>
+        </div>
+      )}
+      {sync.connected ? (
+        <div className="typing-sub">
+          <button className="secondary" onClick={props.onSync} disabled={sync.busy}>
+            今すぐ同期
+          </button>
+          <button className="secondary" onClick={props.onDisconnect} disabled={sync.busy}>
+            接続を解除
+          </button>
+        </div>
+      ) : (
+        <button className="secondary wide" onClick={props.onSync} disabled={sync.busy}>
+          {sync.busy ? 'つないでいます…' : 'Google アカウントでつなぐ'}
+        </button>
+      )}
+      {sync.connected && (
+        <p className="small muted">ログイン中は、問題を解き終えてホームに戻るたびに自動で同期します。アプリを開き直したら、ホームの同期ボタンを押してください。</p>
+      )}
+    </section>
+  )
+}
+
 const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -41,6 +88,9 @@ export function SettingsScreen(props: {
   onChange: (s: Settings) => void
   onReset: () => void
   onBack: () => void
+  sync: SyncStatus
+  onSync: () => void
+  onDisconnect: () => void
 }) {
   const { settings, onChange } = props
   const fileRef = useRef<HTMLInputElement>(null)
@@ -125,6 +175,8 @@ export function SettingsScreen(props: {
           <p className="small muted">記録の保護：{persisted ? 'ブラウザが自動で消さない設定になっています' : 'ブラウザの判断で消える可能性があります。ときどきバックアップしてください'}</p>
         )}
       </section>
+
+      {props.sync.available && <SyncCard sync={props.sync} onSync={props.onSync} onDisconnect={props.onDisconnect} />}
 
       <section className="card">
         <div className="card-head">

@@ -2295,3 +2295,99 @@ a {
   font-size: 0.875rem;
   line-height: 1.8;
 }
+
+/* 同期 */
+.home-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.spinning .nl-icon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.sync-error .nl-icon {
+  color: var(--ng);
+}
+
+.sync-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.sync-state .nl-icon {
+  font-size: 1.25rem;
+  color: var(--ok);
+}
+
+.nl-alert-danger {
+  margin: 12px 0;
+  background: var(--ng-bg);
+}
+
+.nl-alert-danger > .nl-icon {
+  color: var(--ng);
+}
+
+.nl-alert p {
+  margin: 0;
+}
+
+.secondary.wide {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* 用語タイピングの難しさ（タブの見た目） */
+.level-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 4px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.level-picker button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  color: var(--sub);
+  font-size: 0.875rem;
+  transition: color var(--nl-duration) var(--nl-ease);
+}
+
+.level-picker button.on {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.level-desc {
+  margin: 0 0 8px;
+}
+
+.level-up-note {
+  margin: 16px 0 0;
+  text-align: left;
+  background: var(--ok-bg);
+}
+
+.level-up-note > .nl-icon {
+  color: var(--ok);
+}
+
+.level-up-note .link {
+  display: inline;
+  margin-left: 4px;
+}
