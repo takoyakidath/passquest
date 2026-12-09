@@ -2391,3 +2391,38 @@ a {
   display: inline;
   margin-left: 4px;
 }
+
+/* わからない */
+.dont-know {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: background-color var(--nl-duration) var(--nl-ease);
+}
+
+.dont-know .nl-icon {
+  font-size: 1.25rem;
+}
+
+@media (hover: hover) {
+  .dont-know:hover {
+    background: var(--hover);
+    color: var(--ink);
+  }
+}
+
+.verdict.ok strong,
+.verdict.ng strong {
+  color: var(--ink);
+}

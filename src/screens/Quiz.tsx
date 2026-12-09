@@ -4,6 +4,9 @@ import { BY_ID, CHOICE_LABELS, FIELDS, shuffle } from '../data'
 import type { Session } from '../storage'
 import { ExternalLink, Icon, pct, QuestionBody, TopBar } from '../ui'
 
+/** 「わからない」を選んだときの解答（不正解として記録し、復習に回す） */
+export const DONT_KNOW = -1
+
 export const isFinished = (s: Session) => s.answers.every((a) => a !== null)
 export const answeredCount = (s: Session) => s.answers.filter((a) => a !== null).length
 export const sessionCorrect = (s: Session) =>
@@ -48,6 +51,7 @@ export function Quiz(props: {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       const n = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'abcd'.indexOf(e.key.toLowerCase())
       if (!answered && n >= 0 && e.key.length === 1) onAnswer(order[n])
+      else if (!answered && (e.key === '0' || e.key === '?')) onAnswer(DONT_KNOW)
       else if (answered && (e.key === 'Enter' || e.key === 'ArrowRight' || e.key === ' ')) {
         e.preventDefault()
         onNext()
@@ -116,18 +120,26 @@ export function Quiz(props: {
         })}
       </ol>
 
+      {!answered && (
+        <button className="dont-know" onClick={() => onAnswer(DONT_KNOW)}>
+          <Icon name="help" />
+          わからない（正解を見る）
+        </button>
+      )}
+
       {answered && (
         <div className={`verdict ${chosen === q.answer ? 'ok' : 'ng'}`} role="status">
           <div className="verdict-head">
             <strong>
-              <Icon name={chosen === q.answer ? 'check_circle' : 'cancel'} fill />
-              {chosen === q.answer ? '正解' : '不正解'}
+              <Icon name={chosen === q.answer ? 'check_circle' : chosen === DONT_KNOW ? 'help' : 'cancel'} fill />
+              {chosen === q.answer ? '正解' : chosen === DONT_KNOW ? 'わからない' : '不正解'}
             </strong>
             <span className="xp-gain">+{gain} XP</span>
           </div>
           <span>
             正解は「{label(q.answer)}」
-            {chosen !== q.answer && `（あなたの解答：${label(chosen)}）`}
+            {chosen !== q.answer && chosen !== DONT_KNOW && `（あなたの解答：${label(chosen)}）`}
+            {chosen === DONT_KNOW && '。間違い復習と今日の復習に入れました'}
           </span>
           <span className="muted small">
             解説は未収録です。
@@ -211,7 +223,7 @@ export function Result(props: { session: Session; onRetry: (ids: string[]) => vo
                 <p className="small">
                   正解：{q.choices[q.answer]}
                   <br />
-                  <span className="muted">あなた：{q.choices[a!]}</span>
+                  <span className="muted">あなた：{a === DONT_KNOW ? 'わからない' : q.choices[a!]}</span>
                 </p>
                 <ExternalLink className="small" href={explainSearchUrl(q.exam, q.no)}>
                   解説を検索
