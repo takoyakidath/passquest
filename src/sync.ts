@@ -10,7 +10,7 @@ export type SyncFile = { app: 'passquest-sync'; version: 1; updatedAt: string; d
 
 /** バックアップや「記録をすべて消去」の対象にしないため、別の接頭辞にする */
 const BASE_KEY = 'passquest-sync:base'
-const CONNECTED_KEY = 'passquest-sync:connected'
+const VERSION_KEY = 'passquest-sync:version'
 const LAST_KEY = 'passquest-sync:last'
 
 export function loadBase(): SyncData | null {
@@ -22,21 +22,21 @@ export function loadBase(): SyncData | null {
   }
 }
 
-export function markSynced(data: SyncData, at = Date.now()) {
+export function markSynced(data: SyncData, version: number, at = Date.now()) {
   try {
     localStorage.setItem(BASE_KEY, JSON.stringify(data))
+    localStorage.setItem(VERSION_KEY, String(version))
     localStorage.setItem(LAST_KEY, String(at))
-    localStorage.setItem(CONNECTED_KEY, '1')
   } catch {
     // 保存できなくても、次回は base なしでマージされるだけ
   }
 }
 
-export const isConnected = () => localStorage.getItem(CONNECTED_KEY) === '1'
+export const loadVersion = () => Number(localStorage.getItem(VERSION_KEY)) || 0
 export const lastSyncedAt = (): number | null => Number(localStorage.getItem(LAST_KEY)) || null
 
 export function forgetSync() {
-  for (const k of [BASE_KEY, CONNECTED_KEY, LAST_KEY]) localStorage.removeItem(k)
+  for (const k of [BASE_KEY, VERSION_KEY, LAST_KEY, 'passquest-sync:connected']) localStorage.removeItem(k)
 }
 
 /* ---------- マージ ---------- */

@@ -54,6 +54,7 @@ export function Home(props: {
   onCopy: () => void
   onSearch: () => void
   onStats: () => void
+  onRanking: () => void
   onAchievements: () => void
   onSettings: () => void
 }) {
@@ -71,12 +72,12 @@ export function Home(props: {
           <p className="sub">ITパスポート 公開問題 {QUESTIONS.length}問</p>
         </div>
         <div className="home-actions">
-          {props.sync.available && props.sync.connected && (
+          {props.sync.available && props.sync.account && (
             <button
               className={`icon ${props.sync.busy ? 'spinning' : ''} ${props.sync.error ? 'sync-error' : ''}`}
               onClick={props.onSync}
               disabled={props.sync.busy}
-              aria-label={props.sync.busy ? '同期中' : props.sync.error ? `同期できませんでした。もう一度同期する` : 'Google ドライブと同期'}
+              aria-label={props.sync.busy ? '同期中' : props.sync.error ? '同期できませんでした。もう一度同期する' : '記録を同期する'}
               title={props.sync.error ?? undefined}
             >
               <Icon name={props.sync.error ? 'sync_problem' : 'sync'} />
@@ -192,6 +193,14 @@ export function Home(props: {
             <span className="row-meta">日ごとの解答数・分野別の正答率・模擬試験の記録</span>
           </button>
         </li>
+        {props.sync.available && (
+          <li>
+            <button className="row" onClick={props.onRanking}>
+              <span className="row-title">ランキング</span>
+              <span className="row-meta">今週の正解数・累計経験値で、ほかの人と競う</span>
+            </button>
+          </li>
+        )}
         <li>
           <button className="row" onClick={props.onAchievements}>
             <span className="row-title">実績</span>

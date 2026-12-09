@@ -35,14 +35,31 @@ import { MockExam, MockIntro, MockResult } from './screens/Mock'
 import { answeredCount, isFinished, Quiz, Result } from './screens/Quiz'
 import { SettingsScreen } from './screens/Settings'
 import { Stats } from './screens/Stats'
+import { RankingScreen } from './screens/Ranking'
 import { CopyGame, RecallGame } from './screens/Typing'
 import { Toasts } from './ui'
-import { downloadSync, driveAvailable, getToken, hasToken, preloadGis, signOut, uploadSync } from './drive'
-import { forgetSync, isConnected, lastSyncedAt, loadBase, markSynced, mergeSync } from './sync'
+import {
+  apiAvailable,
+  deleteAccount,
+  fetchSync,
+  flushAnswers,
+  getToken,
+  isConflict,
+  loadAccount,
+  loadQuestionStats,
+  login,
+  logout,
+  pushSync,
+  queueAnswer,
+  updateAccount,
+  type Account,
+  type QuestionStats,
+} from './api'
+import { forgetSync, lastSyncedAt, loadBase, markSynced, mergeSync } from './sync'
 
 export type SyncStatus = {
   available: boolean
-  connected: boolean
+  account: Account | null
   busy: boolean
   error: string | null
   lastAt: number | null
@@ -63,6 +80,7 @@ type Screen =
   | 'mockIntro'
   | 'mock'
   | 'mockResult'
+  | 'ranking'
 
 /** 設定（テーマ・文字の大きさ）を <html> に反映する */
 function applySettings(s: Settings) {
@@ -118,60 +136,127 @@ export default function App() {
   const [toasts, setToasts] = useState<string[]>([])
   const clearToasts = useCallback(() => setToasts([]), [])
 
-  // Google ドライブとの同期
+  // アカウント（ロリポップの API）との同期
   const [sync, setSync] = useState<SyncStatus>(() => ({
-    available: driveAvailable,
-    connected: driveAvailable && isConnected(),
+    available: apiAvailable,
+    account: apiAvailable ? loadAccount() : null,
     busy: false,
     error: null,
     lastAt: lastSyncedAt(),
   }))
+  const latest = useRef({ history, game, bookmarks })
+  useEffect(() => {
+    latest.current = { history, game, bookmarks }
+  }, [history, game, bookmarks])
   const syncing = useRef(false)
-  const runSync = async (interactive: boolean) => {
-    if (syncing.current) return
+  const runSync = async (manual: boolean) => {
+    flushAnswers().catch(() => {})
+    if (syncing.current || !getToken() || !navigator.onLine) return
     syncing.current = true
     setSync((s) => ({ ...s, busy: true, error: null }))
     try {
-      await getToken(interactive)
-      const remote = await downloadSync()
-      const local = { history, game, bookmarks }
-      const merged = remote ? mergeSync(local, remote.data, loadBase()) : local
-      await uploadSync(merged, remote?.fileId ?? null)
-      const at = Date.now()
-      markSynced(merged, at)
-      setHistory(merged.history)
-      setGame(merged.game)
-      setBookmarks(merged.bookmarks)
-      setSync((s) => ({ ...s, connected: true, busy: false, lastAt: at }))
-      if (interactive) setToasts((t) => [...t, 'Google ドライブと同期しました'])
+      let remote = await fetchSync()
+      // ほかの端末と同時に書き込んだときは、最新を取り直してマージし直す
+      for (let attempt = 0; ; attempt++) {
+        const local = latest.current
+        const merged = remote.data ? mergeSync(local, remote.data, loadBase()) : local
+        try {
+          const version = await pushSync(merged, remote.version)
+          markSynced(merged, version)
+          setHistory(merged.history)
+          setGame(merged.game)
+          setBookmarks(merged.bookmarks)
+          break
+        } catch (e) {
+          if (isConflict(e) && attempt < 3) {
+            remote = e.body
+            continue
+          }
+          throw e
+        }
+      }
+      setSync((s) => ({ ...s, busy: false, lastAt: lastSyncedAt() }))
+      if (manual) setToasts((t) => [...t, '記録を同期しました'])
     } catch (e) {
-      setSync((s) => ({ ...s, busy: false, error: e instanceof Error ? e.message : '同期できませんでした' }))
+      const account = loadAccount()
+      setSync((s) => ({
+        ...s,
+        account,
+        busy: false,
+        error: account ? (e instanceof Error ? e.message : '同期できませんでした') : 'ログインが切れました。もう一度ログインしてください',
+      }))
     } finally {
       syncing.current = false
     }
   }
-  const disconnect = () => {
-    signOut()
-    forgetSync()
-    setSync((s) => ({ ...s, connected: false, error: null, lastAt: null }))
-  }
-  // 1回つないだ端末では、ボタンを押したときにすぐログイン画面を出せるよう先に読み込む
-  useEffect(() => {
-    if (sync.connected) preloadGis().catch(() => {})
-  }, [sync.connected])
-  // ログイン中（約1時間）は、問題を解き終えてホームに戻るたびに自動で同期する
   const runSyncRef = useRef(runSync)
   useEffect(() => {
     runSyncRef.current = runSync
   })
+  const refreshSync = useCallback(() => runSyncRef.current(false), [])
+  const onLogin = useCallback(async (credential: string) => {
+    setSync((s) => ({ ...s, busy: true, error: null }))
+    try {
+      const account = await login(credential)
+      setSync((s) => ({ ...s, account, busy: false }))
+      await runSyncRef.current(true)
+    } catch (e) {
+      setSync((s) => ({ ...s, busy: false, error: e instanceof Error ? e.message : 'ログインできませんでした' }))
+    }
+  }, [])
+  const onLogout = async () => {
+    await logout()
+    forgetSync()
+    setSync((s) => ({ ...s, account: null, error: null, lastAt: null }))
+  }
+  const onDeleteAccount = async () => {
+    if (!confirm('アカウントと、サーバーに保存した記録を削除します。この端末の記録は残ります。よろしいですか？')) return
+    try {
+      await deleteAccount()
+      forgetSync()
+      setSync((s) => ({ ...s, account: null, error: null, lastAt: null }))
+    } catch (e) {
+      setSync((s) => ({ ...s, error: e instanceof Error ? e.message : '削除できませんでした' }))
+    }
+  }
+  const onUpdateAccount = async (patch: Partial<Account>) => {
+    try {
+      const account = await updateAccount(patch)
+      setSync((s) => ({ ...s, account, error: null }))
+    } catch (e) {
+      setSync((s) => ({ ...s, error: e instanceof Error ? e.message : '変更できませんでした' }))
+    }
+  }
+  // 開いたとき・ホームに戻ったとき・アプリに戻ってきたとき（1分に1回まで）に自動で同期する
+  const lastAuto = useRef(0)
+  const autoSync = useCallback(() => {
+    if (Date.now() - lastAuto.current < 60_000) return
+    lastAuto.current = Date.now()
+    void runSyncRef.current(false)
+  }, [])
+  useEffect(() => {
+    autoSync()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') autoSync()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [autoSync])
   const prevScreen = useRef(screen)
   useEffect(() => {
     const prev = prevScreen.current
     prevScreen.current = screen
-    if (screen === 'home' && prev !== 'home' && prev !== 'settings' && sync.connected && hasToken()) {
-      void runSyncRef.current(false)
+    if (screen === 'home' && prev !== 'home' && prev !== 'settings') {
+      lastAuto.current = 0
+      autoSync()
     }
-  }, [screen, sync.connected])
+  }, [screen, autoSync])
+
+  // みんなの正答率
+  const [questionStats, setQuestionStats] = useState<QuestionStats>({})
+  useEffect(() => {
+    loadQuestionStats().then(setQuestionStats, () => {})
+  }, [])
 
   useEffect(() => {
     saveHistory(history)
@@ -267,6 +352,7 @@ export default function App() {
     gains[session.index] = xp
     setSession({ ...session, answers, gains, combo })
     setHistory((h) => recordAnswer(h, q.id, correct))
+    queueAnswer(q.id, correct)
     gainXp(xp, (g) => recordDay({ ...g, maxCombo: Math.max(g.maxCombo, combo) }, correct ? 1 : 0, 1))
   }
 
@@ -295,6 +381,9 @@ export default function App() {
         h,
       ),
     )
+    m.ids.forEach((id, i) => {
+      if (m.answers[i] !== null) queueAnswer(id, m.answers[i] === BY_ID.get(id)!.answer)
+    })
     const answered = m.answers.filter((a) => a !== null).length
     gainXp(s.correct * 10, (g) =>
       recordDay(
@@ -335,6 +424,7 @@ export default function App() {
               onAnswer={answer}
               onNext={next}
               onQuit={home}
+              globalStat={questionStats[id]}
             />
           )
         }
@@ -373,6 +463,17 @@ export default function App() {
         )
       case 'achievements':
         return <Achievements game={game} onBack={home} />
+      case 'ranking':
+        return (
+          <RankingScreen
+            account={sync.account}
+            available={sync.available}
+            refresh={refreshSync}
+            onJoin={() => onUpdateAccount({ ranked: true })}
+            onSettings={() => setScreen('settings')}
+            onBack={home}
+          />
+        )
       case 'stats':
         return <Stats history={history} game={game} onBack={home} />
       case 'settings':
@@ -383,8 +484,11 @@ export default function App() {
             onReset={reset}
             onBack={home}
             sync={sync}
+            onLogin={onLogin}
             onSync={() => void runSync(true)}
-            onDisconnect={disconnect}
+            onLogout={onLogout}
+            onDeleteAccount={onDeleteAccount}
+            onUpdateAccount={onUpdateAccount}
           />
         )
       case 'search':
@@ -443,6 +547,7 @@ export default function App() {
         dailyGoal={settings.dailyGoal}
         sync={sync}
         onSync={() => void runSync(true)}
+        onRanking={() => setScreen('ranking')}
         onResume={() => setScreen(session && isFinished(session) ? 'result' : 'quiz')}
         onExams={() => setScreen('exams')}
         onFields={() => setScreen('fields')}

@@ -4,6 +4,7 @@ import { OFFICIAL_URL } from '../data'
 import { DAILY_GOALS, type Settings } from '../storage'
 import { ExternalLink, Icon, TopBar } from '../ui'
 import type { SyncStatus } from '../App'
+import { renderGoogleButton, type Account } from '../api'
 
 function Segmented<T extends string>(props: {
   label: string
@@ -34,44 +35,96 @@ function Segmented<T extends string>(props: {
 const formatTime = (t: number) =>
   new Date(t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-function SyncCard(props: { sync: SyncStatus; onSync: () => void; onDisconnect: () => void }) {
+function AccountCard(props: {
+  sync: SyncStatus
+  onLogin: (credential: string) => void
+  onSync: () => void
+  onLogout: () => void
+  onDelete: () => void
+  onUpdate: (patch: Partial<Account>) => void
+}) {
   const { sync } = props
+  const buttonRef = useRef<HTMLDivElement>(null)
+  const [nickname, setNickname] = useState(sync.account?.nickname ?? '')
+  const [gisError, setGisError] = useState<string | null>(null)
+  const { onLogin } = props
+  const loggedIn = !!sync.account
+
+  useEffect(() => {
+    if (loggedIn || !buttonRef.current) return
+    renderGoogleButton(buttonRef.current, onLogin).catch((e) =>
+      setGisError(e instanceof Error ? e.message : 'Google のログインを読み込めませんでした'),
+    )
+  }, [loggedIn, onLogin])
+
   return (
     <section className="card" aria-busy={sync.busy}>
       <div className="card-head">
-        <h2>Google ドライブと同期</h2>
+        <h2>アカウントと同期</h2>
       </div>
-      <p className="small muted">
-        学習記録（解いた問題・経験値・実績・しおり）を、あなたの Google ドライブのアプリ専用の場所に保存し、スマホとパソコンで同じ記録を使えます。ドライブのほかのファイルは見ません。
-      </p>
-      {sync.connected && (
-        <p className="small sync-state">
-          <Icon name="cloud_done" fill />
-          {sync.busy ? '同期しています…' : sync.lastAt ? `最後の同期：${formatTime(sync.lastAt)}` : 'つながっています'}
-        </p>
+      {!sync.account ? (
+        <>
+          <p className="small muted">
+            Google でログインすると、学習記録（解いた問題・経験値・実績・しおり）をサーバーに保存し、スマホとパソコンで自動で同期します。ランキングにも参加できます。Google から受け取るのは、あなたを見分けるための番号だけです（名前やメールアドレスは保存しません）。
+          </p>
+          <div ref={buttonRef} className="google-button" />
+          {sync.busy && <p className="small">ログインしています…</p>}
+        </>
+      ) : (
+        <>
+          <p className="small sync-state">
+            <Icon name="cloud_done" fill />
+            {sync.busy ? '同期しています…' : sync.lastAt ? `最後の同期：${formatTime(sync.lastAt)}` : 'ログインしています'}
+          </p>
+          <form
+            className="nickname-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (nickname.trim() !== sync.account?.nickname) props.onUpdate({ nickname })
+            }}
+          >
+            <label className="setting-label" htmlFor="nickname">
+              ニックネーム（ランキングに出る名前）
+            </label>
+            <div className="nickname-row">
+              <input
+                id="nickname"
+                className="typing-input"
+                value={nickname}
+                maxLength={16}
+                onChange={(e) => setNickname(e.target.value)}
+              />
+              <button className="secondary" type="submit" disabled={nickname.trim() === '' || nickname.trim() === sync.account.nickname}>
+                変更
+              </button>
+            </div>
+          </form>
+          <label className="setting toggle">
+            <span>
+              <span className="setting-label">ランキングに参加する</span>
+              <span className="small muted">ニックネームと、今週の正解数・累計の経験値が表示されます</span>
+            </span>
+            <input type="checkbox" checked={sync.account.ranked} onChange={(e) => props.onUpdate({ ranked: e.target.checked })} />
+          </label>
+          <div className="typing-sub">
+            <button className="secondary" onClick={props.onSync} disabled={sync.busy}>
+              今すぐ同期
+            </button>
+            <button className="secondary" onClick={props.onLogout} disabled={sync.busy}>
+              ログアウト
+            </button>
+          </div>
+          <p className="small muted">アプリを開いたとき、ホームに戻ったときに自動で同期します。</p>
+          <button className="link danger-link small" onClick={props.onDelete}>
+            アカウントを削除
+          </button>
+        </>
       )}
-      {sync.error && (
+      {(sync.error || gisError) && (
         <div className="nl-alert nl-alert-danger" role="alert">
           <Icon name="error" fill />
-          <p>{sync.error}</p>
+          <p>{sync.error ?? gisError}</p>
         </div>
-      )}
-      {sync.connected ? (
-        <div className="typing-sub">
-          <button className="secondary" onClick={props.onSync} disabled={sync.busy}>
-            今すぐ同期
-          </button>
-          <button className="secondary" onClick={props.onDisconnect} disabled={sync.busy}>
-            接続を解除
-          </button>
-        </div>
-      ) : (
-        <button className="secondary wide" onClick={props.onSync} disabled={sync.busy}>
-          {sync.busy ? 'つないでいます…' : 'Google アカウントでつなぐ'}
-        </button>
-      )}
-      {sync.connected && (
-        <p className="small muted">ログイン中は、問題を解き終えてホームに戻るたびに自動で同期します。アプリを開き直したら、ホームの同期ボタンを押してください。</p>
       )}
     </section>
   )
@@ -89,8 +142,11 @@ export function SettingsScreen(props: {
   onReset: () => void
   onBack: () => void
   sync: SyncStatus
+  onLogin: (credential: string) => void
   onSync: () => void
-  onDisconnect: () => void
+  onLogout: () => void
+  onDeleteAccount: () => void
+  onUpdateAccount: (patch: Partial<Account>) => void
 }) {
   const { settings, onChange } = props
   const fileRef = useRef<HTMLInputElement>(null)
@@ -176,7 +232,17 @@ export function SettingsScreen(props: {
         )}
       </section>
 
-      {props.sync.available && <SyncCard sync={props.sync} onSync={props.onSync} onDisconnect={props.onDisconnect} />}
+      {props.sync.available && (
+        <AccountCard
+          key={props.sync.account?.nickname ?? 'guest'}
+          sync={props.sync}
+          onLogin={props.onLogin}
+          onSync={props.onSync}
+          onLogout={props.onLogout}
+          onDelete={props.onDeleteAccount}
+          onUpdate={props.onUpdateAccount}
+        />
+      )}
 
       <section className="card">
         <div className="card-head">

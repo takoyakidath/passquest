@@ -2426,3 +2426,147 @@ a {
 .verdict.ng strong {
   color: var(--ink);
 }
+
+/* 重ねて出す画面の後ろ（nl-scrim） */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 69;
+  background: #0009;
+  animation: nl-fade-in var(--nl-duration) var(--nl-ease);
+}
+
+@keyframes nl-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.report-sheet {
+  z-index: 70;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.report-link {
+  justify-self: start;
+  margin-top: 4px;
+  color: var(--sub);
+}
+
+.report-kinds {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.report-kind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.report-kind input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.report-message {
+  width: 100%;
+  margin: 6px 0 12px;
+  font: inherit;
+  resize: vertical;
+}
+
+.wide-primary {
+  width: 100%;
+  min-height: 52px;
+}
+
+.report-done {
+  margin: 12px 0;
+  background: var(--ok-bg);
+}
+
+.report-done > .nl-icon {
+  color: var(--ok);
+}
+
+/* みんなの正答率 */
+.global-rate {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--sub);
+}
+
+/* アカウント */
+.google-button {
+  min-height: 44px;
+  margin: 12px 0 4px;
+}
+
+.nickname-form {
+  margin: 12px 0;
+}
+
+.nickname-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.nickname-row .secondary {
+  min-width: 72px;
+}
+
+.danger-link {
+  margin-top: 12px;
+  color: var(--ng);
+}
+
+/* ランキング */
+.level-picker.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.ranking-me {
+  margin: 12px 0;
+  font-weight: 700;
+}
+
+.nl-table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.nl-table th {
+  padding: 12px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.nl-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--nl-gray);
+}
+
+.nl-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking-table tr.me td {
+  background: var(--hover);
+  font-weight: 700;
+}

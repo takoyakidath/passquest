@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { choiceOrder, explainSearchUrl } from '../choices'
 import { BY_ID, CHOICE_LABELS, FIELDS, shuffle } from '../data'
 import type { Session } from '../storage'
-import { ExternalLink, Icon, pct, QuestionBody, TopBar } from '../ui'
+import { ExternalLink, GlobalRate, Icon, pct, QuestionBody, ReportButton, TopBar } from '../ui'
 
 /** 「わからない」を選んだときの解答（不正解として記録し、復習に回す） */
 export const DONT_KNOW = -1
@@ -32,6 +32,8 @@ export function Quiz(props: {
   onAnswer: (choice: number) => void
   onNext: () => void
   onQuit: () => void
+  /** みんなの正答率 [解答数, 正解数] */
+  globalStat?: [number, number]
 }) {
   const { session, onAnswer, onNext } = props
   const q = BY_ID.get(session.ids[session.index])!
@@ -136,6 +138,7 @@ export function Quiz(props: {
             </strong>
             <span className="xp-gain">+{gain} XP</span>
           </div>
+          <GlobalRate stat={props.globalStat} />
           <span>
             正解は「{label(q.answer)}」
             {chosen !== q.answer && chosen !== DONT_KNOW && `（あなたの解答：${label(chosen)}）`}
@@ -145,6 +148,7 @@ export function Quiz(props: {
             解説は未収録です。
             <ExternalLink href={explainSearchUrl(q.exam, q.no)}>解説を検索</ExternalLink>
           </span>
+          <ReportButton qid={q.id} />
         </div>
       )}
 
