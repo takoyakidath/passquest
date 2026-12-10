@@ -2645,3 +2645,17 @@ a {
 .review-expl .explanation-head {
   display: none;
 }
+
+/* プログラム・図・表を文字で表した補足 */
+.q-supplement {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--hover);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Noto Sans JP', monospace;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  white-space: pre;
+}

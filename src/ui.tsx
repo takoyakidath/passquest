@@ -57,6 +57,7 @@ export function QuestionBody({ q }: { q: Question }) {
         </div>
       )}
       <p className="q-text">{splitListItems(q.question)}</p>
+      {q.supplement && <pre className="q-supplement">{q.supplement}</pre>}
     </section>
   )
 }

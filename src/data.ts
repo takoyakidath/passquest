@@ -8,6 +8,8 @@ type RawQuestion = {
   no: number
   field: string
   question: string
+  /** プログラム・図・表などを文字で表したもの（改行をそのまま表示する） */
+  supplement?: string
   choices: string[]
   answer: number
   has_figure: boolean
@@ -19,6 +21,7 @@ export type Question = {
   no: number
   field: Field
   question: string
+  supplement?: string
   choices: string[]
   answer: number
   hasFigure: boolean
@@ -51,6 +54,7 @@ export const QUESTIONS: Question[] = (raw as RawQuestion[]).map((q) => ({
   no: q.no,
   field: q.field as Field,
   question: cleanText(q.question),
+  supplement: q.supplement,
   choices: q.choices.map(cleanChoice),
   answer: q.answer,
   hasFigure: q.has_figure,
