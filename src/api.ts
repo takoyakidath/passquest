@@ -48,7 +48,8 @@ function saveAccount(a: Account | null, token?: string) {
 async function request<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
   const headers: Record<string, string> = {}
   const token = getToken()
-  if (auth && token) headers.Authorization = `Bearer ${token}`
+  // ロリポップは Authorization ヘッダーを PHP に渡さないため、独自ヘッダーで送る
+  if (auth && token) headers['X-PassQuest-Token'] = token
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   let res: Response
   try {

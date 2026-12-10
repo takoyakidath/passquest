@@ -76,7 +76,7 @@ function cors(): void
     if (in_array($origin, $config['allowed_origins'], true)) {
         header("Access-Control-Allow-Origin: $origin");
         header('Vary: Origin');
-        header('Access-Control-Allow-Headers: Authorization, Content-Type');
+        header('Access-Control-Allow-Headers: Authorization, Content-Type, X-PassQuest-Token');
         header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
         header('Access-Control-Max-Age: 86400');
     }
@@ -105,16 +105,20 @@ function known_qid(mixed $qid): bool
     static $set = null;
     if ($set === null) {
         $list = is_file(__DIR__ . '/qids.json') ? json_decode((string) file_get_contents(__DIR__ . '/qids.json'), true) : null;
-        // 一覧が無い・壊れているときは、形の確認だけにする
-        $set = is_array($list) && $list !== [] ? array_flip($list) : false;
+        // 一覧が無い・壊れているときは、どの問題IDも受け付けない
+        if (!is_array($list) || $list === []) error_log('[passquest-api] qids.json がありません');
+        $set = is_array($list) ? array_flip($list) : [];
     }
-    return is_string($qid) && preg_match(QID_PATTERN, $qid) === 1 && ($set === false || isset($set[$qid]));
+    return is_string($qid) && preg_match(QID_PATTERN, $qid) === 1 && isset($set[$qid]);
 }
 
 /* ---------- ログイン ---------- */
 
 function bearer(): ?string
 {
+    // ロリポップは Authorization ヘッダーを落とすので、アプリは X-PassQuest-Token で送る
+    $custom = $_SERVER['HTTP_X_PASSQUEST_TOKEN'] ?? '';
+    if (is_string($custom) && preg_match('/^[A-Za-z0-9_\-]{20,}$/', $custom)) return $custom;
     $h = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
     if ($h === '' && function_exists('getallheaders')) {
         foreach (getallheaders() as $k => $v) {
