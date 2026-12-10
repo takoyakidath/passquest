@@ -167,6 +167,12 @@ https://passquest-gray.vercel.app/ で：
 python3 -c "import json; d=json.load(open('questions.json')); json.dump(sorted(f\"{q['exam']}-{q['no']}\" for q in d), open('api/private/qids.json','w'), ensure_ascii=False)"
 ```
 
+## ハマりどころ（2026-12-10）
+
+- **ロリポップは `Authorization` ヘッダーを PHP に渡さない**（.htaccess の書き換えや `getallheaders()` でも見えない）。そのためアプリはログイントークンを `X-PassQuest-Token` ヘッダーで送る。
+- `passquest-api.pkopko.jp` は Cloudflare のプロキシ経由。公開データ（`/stats/questions`）は Cloudflare とロリポップの両方にキャッシュされるので、レスポンスを変えたら URL の `?v=` を上げる。
+- アプリのドメインを増やしたら、(1) サーバーの `config.php` の `allowed_origins`、(2) Google Cloud の OAuth クライアントの「承認済みの JavaScript 生成元」の両方に足す。今は `passquest-gray.vercel.app` と `passquest.pkopko.jp`。
+
 ## まだ手を付けていないこと
 
 - AI 作成の解説（図のない527問）。`questions.json` は変えず、別ファイル（例 `src/explanations.json`）に置き、「AI作成のため誤りを含む可能性あり」と表示して「誤りを報告」（kind=`explanation`）を付ける予定。

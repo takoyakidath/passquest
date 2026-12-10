@@ -9,6 +9,7 @@ return [
     'google_client_id' => '712442131388-qmj64628veci2i5u3erqn91k6gnrh0f0.apps.googleusercontent.com',
     'allowed_origins' => [
         'https://passquest-gray.vercel.app',
+        'https://passquest.pkopko.jp',
         'http://localhost:5173',
         'http://localhost:4317',
     ],
