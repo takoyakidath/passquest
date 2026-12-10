@@ -2657,5 +2657,7 @@ a {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Noto Sans JP', monospace;
   font-size: 0.875rem;
   line-height: 1.7;
-  white-space: pre;
+  /* スマホでも横スクロールせずに読めるよう、インデントは保ったまま折り返す */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
