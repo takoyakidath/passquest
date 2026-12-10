@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { choiceOrder, explainSearchUrl } from '../choices'
 import { BY_ID, CHOICE_LABELS, FIELDS, shuffle } from '../data'
 import type { Session } from '../storage'
-import { Explanation, ExternalLink, GlobalRate, Icon, pct, QuestionBody, ReportButton, TopBar } from '../ui'
+import { Explanation, ExternalLink, GlobalRate, Icon, pct, QuestionBody, ReportButton, ReviewExplanation, TopBar } from '../ui'
 
 /** 「わからない」を選んだときの解答（不正解として記録し、復習に回す） */
 export const DONT_KNOW = -1
@@ -236,9 +236,7 @@ export function Result(props: { session: Session; onRetry: (ids: string[]) => vo
                   <br />
                   <span className="muted">あなた：{a === DONT_KNOW ? 'わからない' : q.choices[a!]}</span>
                 </p>
-                <ExternalLink className="small" href={explainSearchUrl(q.exam, q.no)}>
-                  解説を検索
-                </ExternalLink>
+                <ReviewExplanation qid={q.id} searchUrl={explainSearchUrl(q.exam, q.no)} />
               </li>
             ))}
           </ul>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiAvailable, sendReport, type ReportKind } from './api'
 import { OFFICIAL_URL, type Question } from './data'
+import { splitListItems } from './text'
 
 /** Material Symbols（Outlined）のアイコン。飾りなので読み上げない */
 export function Icon(props: { name: string; fill?: boolean; className?: string }) {
@@ -55,7 +56,7 @@ export function QuestionBody({ q }: { q: Question }) {
           </div>
         </div>
       )}
-      <p className="q-text">{q.question}</p>
+      <p className="q-text">{splitListItems(q.question)}</p>
     </section>
   )
 }
@@ -212,5 +213,27 @@ export function Explanation({ qid, fallback }: { qid: string; fallback: React.Re
         <ReportButton qid={qid} defaultKind="explanation" />
       </p>
     </section>
+  )
+}
+
+/** 結果画面の一覧用。解説があれば折りたたみで見せ、なければ検索リンクを出す */
+export function ReviewExplanation({ qid, searchUrl }: { qid: string; searchUrl: string }) {
+  const text = useExplanation(qid)
+  if (text === undefined) return null
+  if (text === null)
+    return (
+      <ExternalLink className="small" href={searchUrl}>
+        解説を検索
+      </ExternalLink>
+    )
+  return (
+    <details className="review-expl">
+      <summary>
+        <Icon name="lightbulb" fill />
+        解説を見る
+        <span className="tag">AI作成</span>
+      </summary>
+      <Explanation qid={qid} fallback={null} />
+    </details>
   )
 }

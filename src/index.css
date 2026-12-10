@@ -496,6 +496,7 @@ h2 {
 
 .q-text {
   margin: 10px 0 16px;
+  white-space: pre-line;
   font-size: 1.0625rem;
   line-height: 1.8;
   overflow-wrap: anywhere;
@@ -2607,4 +2608,40 @@ a {
 
 .explanation-note .report-link {
   margin-top: 0;
+}
+
+/* 結果画面の一覧で開く解説 */
+.review-expl {
+  margin-top: 6px;
+}
+
+.review-expl > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 700;
+  list-style: none;
+}
+
+.review-expl > summary::-webkit-details-marker {
+  display: none;
+}
+
+.review-expl > summary > .nl-icon {
+  color: var(--accent);
+}
+
+.review-expl[open] > summary {
+  color: var(--muted);
+}
+
+.review-expl .explanation {
+  margin-top: 0;
+}
+
+.review-expl .explanation-head {
+  display: none;
 }

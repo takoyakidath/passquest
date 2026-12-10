@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { explainSearchUrl } from '../choices'
 import { BY_ID, CHOICE_LABELS } from '../data'
 import { MOCK_LAYOUT, MOCK_MINUTES, PASS_FIELD, PASS_TOTAL, scoreMock, type MockSession } from '../mock'
-import { ExternalLink, Icon, QuestionBody, TopBar } from '../ui'
+import { Icon, QuestionBody, ReviewExplanation, TopBar } from '../ui'
 
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000))
@@ -248,9 +248,7 @@ export function MockResult(props: { mock: Pick<MockSession, 'ids' | 'answers' | 
                   <br />
                   <span className="muted">あなた：{a === null ? '未解答' : `${CHOICE_LABELS[a]} ${q.choices[a]}`}</span>
                 </p>
-                <ExternalLink className="small" href={explainSearchUrl(q.exam, q.no)}>
-                  解説を検索
-                </ExternalLink>
+                <ReviewExplanation qid={q.id} searchUrl={explainSearchUrl(q.exam, q.no)} />
               </li>
             ))}
           </ul>
