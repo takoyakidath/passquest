@@ -89,9 +89,9 @@ const REPORT_KINDS: { value: ReportKind; label: string }[] = [
 ]
 
 /** 問題の誤りを報告する。押すと下からフォームが出る */
-export function ReportButton({ qid }: { qid: string }) {
+export function ReportButton({ qid, defaultKind = 'question' }: { qid: string; defaultKind?: ReportKind }) {
   const [open, setOpen] = useState(false)
-  const [kind, setKind] = useState<ReportKind>('question')
+  const [kind, setKind] = useState<ReportKind>(defaultKind)
   const [message, setMessage] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'done' | string>('idle')
   if (!apiAvailable) return null
@@ -176,5 +176,41 @@ export function GlobalRate({ stat }: { stat?: [number, number] }) {
     <span className="global-rate">
       みんなの正答率 {Math.round((stat[1] / stat[0]) * 100)}%（{stat[0]}回答）
     </span>
+  )
+}
+
+/** AI が書いた解説（別ファイル。初めて使うときに読み込む） */
+let explanations: Record<string, string> | null = null
+let loading: Promise<Record<string, string>> | null = null
+const loadExplanations = () =>
+  (loading ??= import('./explanations.json').then((m) => (explanations = m.default as Record<string, string>)))
+
+export function useExplanation(qid: string): string | null | undefined {
+  const [, setLoaded] = useState(!!explanations)
+  useEffect(() => {
+    if (!explanations) loadExplanations().then(() => setLoaded(true), () => {})
+  }, [])
+  // undefined：読み込み中、null：この問題には解説がない
+  return explanations ? (explanations[qid] ?? null) : undefined
+}
+
+/** 解説。AI 作成であることをはっきり示し、誤りを報告できるようにする */
+export function Explanation({ qid, fallback }: { qid: string; fallback: React.ReactNode }) {
+  const text = useExplanation(qid)
+  if (text === undefined) return null
+  if (text === null) return <>{fallback}</>
+  return (
+    <section className="explanation" aria-label="解説">
+      <h3 className="explanation-head">
+        <Icon name="lightbulb" fill />
+        解説
+        <span className="tag">AI作成</span>
+      </h3>
+      <p className="explanation-text">{text}</p>
+      <p className="small muted explanation-note">
+        AI が作成したため、誤りを含む可能性があります。
+        <ReportButton qid={qid} defaultKind="explanation" />
+      </p>
+    </section>
   )
 }

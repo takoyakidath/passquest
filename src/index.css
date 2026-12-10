@@ -2570,3 +2570,41 @@ a {
   background: var(--hover);
   font-weight: 700;
 }
+
+/* AI 作成の解説 */
+.explanation {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.explanation-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.explanation-head > .nl-icon {
+  color: var(--accent);
+}
+
+.explanation-text {
+  margin: 0;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.explanation-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0 0;
+}
+
+.explanation-note .report-link {
+  margin-top: 0;
+}

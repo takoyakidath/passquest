@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { choiceOrder, explainSearchUrl } from '../choices'
 import { BY_ID, CHOICE_LABELS, FIELDS, shuffle } from '../data'
 import type { Session } from '../storage'
-import { ExternalLink, GlobalRate, Icon, pct, QuestionBody, ReportButton, TopBar } from '../ui'
+import { Explanation, ExternalLink, GlobalRate, Icon, pct, QuestionBody, ReportButton, TopBar } from '../ui'
 
 /** 「わからない」を選んだときの解答（不正解として記録し、復習に回す） */
 export const DONT_KNOW = -1
@@ -144,11 +144,18 @@ export function Quiz(props: {
             {chosen !== q.answer && chosen !== DONT_KNOW && `（あなたの解答：${label(chosen)}）`}
             {chosen === DONT_KNOW && '。間違い復習と今日の復習に入れました'}
           </span>
-          <span className="muted small">
-            解説は未収録です。
-            <ExternalLink href={explainSearchUrl(q.exam, q.no)}>解説を検索</ExternalLink>
-          </span>
-          <ReportButton qid={q.id} />
+          <Explanation
+            qid={q.id}
+            fallback={
+              <>
+                <span className="muted small">
+                  解説は未収録です。
+                  <ExternalLink href={explainSearchUrl(q.exam, q.no)}>解説を検索</ExternalLink>
+                </span>
+                <ReportButton qid={q.id} />
+              </>
+            }
+          />
         </div>
       )}
 
