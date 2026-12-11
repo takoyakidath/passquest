@@ -29,3 +29,6 @@ dist-ssr
 # 問題データ作成の作業ファイル（PDF・ページ画像）
 tools/questions/work/
 __pycache__/
+
+# Claude への依頼書（手元だけに置く）
+ipass-app-request-for-claude.md

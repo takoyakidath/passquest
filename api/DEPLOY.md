@@ -6,7 +6,7 @@
 |---|---|
 | サブドメイン `passquest-api.pkopko.jp` → 公開フォルダ `web/passquest-api` | 作成済み |
 | PHP 8.3 | 設定済み |
-| DNS（Cloudflare `pkopko.jp`）A `passquest-api` → `157.7.107.127`、プロキシなし | 追加済み |
+| DNS（Cloudflare `pkopko.jp`）A `passquest-api` → ロリポップのサーバーの IP、プロキシなし | 追加済み |
 | `web/passquest-api/.htaccess`, `index.php` | アップロード済み |
 | `web/passquest-api-private/.htaccess`, `schema.sql` | アップロード済み |
 | `web/passquest-api-private/app.php` | **古い版がある。最新の `api/private/app.php` で上書きする** |
@@ -88,7 +88,7 @@ return [
 ### 4. SSL を設定する
 
 ユーザー専用ページ「セキュリティ」→「独自SSL証明書導入」→「独自SSL（無料）」で `passquest-api.pkopko.jp` にチェックして申請。
-（DNS 反映前だと `a_record_not_lolipop` で失敗する。`dig +short passquest-api.pkopko.jp` が `157.7.107.127` を返してから行う。発行まで数分〜1時間ほど）
+（DNS 反映前だと `a_record_not_lolipop` で失敗する。`dig +short passquest-api.pkopko.jp` がロリポップのサーバーの IP（ユーザー専用ページの「サーバーの情報」で確認）を返してから行う。発行まで数分〜1時間ほど）
 
 ### 5. テーブルを作る
 
