@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { explainSearchUrl } from '../choices'
 import { BY_ID, CHOICE_LABELS } from '../data'
 import { MOCK_LAYOUT, MOCK_MINUTES, PASS_FIELD, PASS_TOTAL, scoreMock, type MockSession } from '../mock'
 import { Icon, QuestionBody, ReviewExplanation, TopBar } from '../ui'
@@ -248,7 +247,7 @@ export function MockResult(props: { mock: Pick<MockSession, 'ids' | 'answers' | 
                   <br />
                   <span className="muted">あなた：{a === null ? '未解答' : `${CHOICE_LABELS[a]} ${q.choices[a]}`}</span>
                 </p>
-                <ReviewExplanation qid={q.id} searchUrl={explainSearchUrl(q.exam, q.no)} />
+                <ReviewExplanation qid={q.id} />
               </li>
             ))}
           </ul>

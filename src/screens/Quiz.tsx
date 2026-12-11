@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo } from 'react'
-import { choiceOrder, explainSearchUrl } from '../choices'
+import { choiceOrder } from '../choices'
 import { BY_ID, CHOICE_LABELS, FIELDS, shuffle } from '../data'
 import type { Session } from '../storage'
-import { Explanation, ExternalLink, GlobalRate, Icon, pct, QuestionBody, ReportButton, ReviewExplanation, TopBar } from '../ui'
+import { Explanation, GlobalRate, Icon, pct, QuestionBody, ReviewExplanation, TopBar } from '../ui'
 
 /** 「わからない」を選んだときの解答（不正解として記録し、復習に回す） */
 export const DONT_KNOW = -1
@@ -144,18 +144,7 @@ export function Quiz(props: {
             {chosen !== q.answer && chosen !== DONT_KNOW && `（あなたの解答：${label(chosen)}）`}
             {chosen === DONT_KNOW && '。間違い復習と今日の復習に入れました'}
           </span>
-          <Explanation
-            qid={q.id}
-            fallback={
-              <>
-                <span className="muted small">
-                  解説は未収録です。
-                  <ExternalLink href={explainSearchUrl(q.exam, q.no)}>解説を検索</ExternalLink>
-                </span>
-                <ReportButton qid={q.id} />
-              </>
-            }
-          />
+          <Explanation qid={q.id} />
         </div>
       )}
 
@@ -236,7 +225,7 @@ export function Result(props: { session: Session; onRetry: (ids: string[]) => vo
                   <br />
                   <span className="muted">あなた：{a === DONT_KNOW ? 'わからない' : q.choices[a!]}</span>
                 </p>
-                <ReviewExplanation qid={q.id} searchUrl={explainSearchUrl(q.exam, q.no)} />
+                <ReviewExplanation qid={q.id} />
               </li>
             ))}
           </ul>

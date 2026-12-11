@@ -219,7 +219,7 @@ export function Home(props: {
 
       <footer className="foot">
         <p>
-          出典：IPA 情報処理推進機構「ITパスポート試験 公開問題」。問題文はOCRで起こしたもので、誤字を含むことがあります。
+          出典：IPA 情報処理推進機構「ITパスポート試験 公開問題」。問題文は問題冊子を文字認識で起こし、公式の解答と照合したものです。誤字に気づいたら、解答後の「誤りを報告」から教えてください。解説は AI が作成しています。
           <ExternalLink href={OFFICIAL_URL}>公式の公開問題</ExternalLink>
         </p>
       </footer>

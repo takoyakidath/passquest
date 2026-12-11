@@ -24,7 +24,3 @@ export function choiceOrder(questionId: string, seed: number, enabled: boolean):
   }
   return order
 }
-
-/** 解説を探すための検索リンク（解説は収録していないため、外部の解説サイトを探せるようにする） */
-export const explainSearchUrl = (exam: string, no: number) =>
-  `https://www.google.com/search?q=${encodeURIComponent(`ITパスポート ${exam} 問${no} 解説`)}`

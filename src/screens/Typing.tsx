@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CHOICE_LABELS, shuffle } from '../data'
 import { COPY_TERMS, isCorrectTyping, normalizeTyping, TERM_QUESTIONS, type CopyTerm } from '../typing'
 import { read, write } from '../storage'
-import { Icon, QuestionBody, TopBar } from '../ui'
+import { Explanation, Icon, QuestionBody, TopBar } from '../ui'
 
 /** IME 変換中の Enter を答えとして扱わない */
 const composing = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229
@@ -270,7 +270,7 @@ export function RecallGame(props: {
               表記ゆれ・OCRの誤字なので正解にする
             </button>
           )}
-          <span className="muted small">解説は未収録です。</span>
+          <Explanation qid={q.id} />
           <button ref={nextRef} className="primary verdict-next" onClick={next}>
             {index + 1 >= ids.length ? '結果を見る' : '次へ'}
           </button>

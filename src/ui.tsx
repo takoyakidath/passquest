@@ -205,11 +205,11 @@ export function useExplanation(qid: string): string | null | undefined {
   return explanations ? (explanations[qid] ?? null) : undefined
 }
 
-/** 解説。AI 作成であることをはっきり示し、誤りを報告できるようにする */
-export function Explanation({ qid, fallback }: { qid: string; fallback: React.ReactNode }) {
+/** 解説。AI 作成であることをはっきり示し、誤りを報告できるようにする。解説のない問題では報告ボタンだけ出す */
+export function Explanation({ qid }: { qid: string }) {
   const text = useExplanation(qid)
   if (text === undefined) return null
-  if (text === null) return <>{fallback}</>
+  if (text === null) return <ReportButton qid={qid} />
   return (
     <section className="explanation" aria-label="解説">
       <h3 className="explanation-head">
@@ -226,16 +226,10 @@ export function Explanation({ qid, fallback }: { qid: string; fallback: React.Re
   )
 }
 
-/** 結果画面の一覧用。解説があれば折りたたみで見せ、なければ検索リンクを出す */
-export function ReviewExplanation({ qid, searchUrl }: { qid: string; searchUrl: string }) {
+/** 結果画面の一覧用。解説を折りたたみで見せる */
+export function ReviewExplanation({ qid }: { qid: string }) {
   const text = useExplanation(qid)
-  if (text === undefined) return null
-  if (text === null)
-    return (
-      <ExternalLink className="small" href={searchUrl}>
-        解説を検索
-      </ExternalLink>
-    )
+  if (!text) return null
   return (
     <details className="review-expl">
       <summary>
@@ -243,7 +237,7 @@ export function ReviewExplanation({ qid, searchUrl }: { qid: string; searchUrl: 
         解説を見る
         <span className="tag">AI作成</span>
       </summary>
-      <Explanation qid={qid} fallback={null} />
+      <Explanation qid={qid} />
     </details>
   )
 }
