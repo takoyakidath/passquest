@@ -58,9 +58,17 @@ describe('OCR の崩れを直す', () => {
     expect(cleanText('0S やファームウェア')).toBe('OS やファームウェア')
     expect(cleanText('0SS (0pen Source Software)')).toBe('OSS (Open Source Software)')
   })
+  it('用語の前に付いた余計な T を除く', () => {
+    expect(cleanChoice('TITIL')).toBe('ITIL')
+    expect(cleanChoice('TIEEE')).toBe('IEEE')
+    expect(cleanChoice('TIPv4')).toBe('IPv4')
+    expect(cleanText('TIP 電話を用いた音声通話')).toBe('IP 電話を用いた音声通話')
+    expect(cleanText('TISMS の計画')).toBe('ISMS の計画')
+  })
   it('普通の英数字は変えない', () => {
     expect(cleanText('10S を使う')).toBe('10S を使う')
     expect(cleanText('IoT デバイス')).toBe('IoT デバイス')
+    expect(cleanText('TLS と TPM と TCP/IP と TIPS')).toBe('TLS と TPM と TCP/IP と TIPS')
   })
   it('末尾のゴミを除く', () => {
     expect(cleanChoice('試作品を作成する。 ]')).toBe('試作品を作成する。')

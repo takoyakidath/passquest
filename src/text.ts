@@ -31,6 +31,8 @@ const OCR_FIXES: [RegExp, string][] = [
   [/(?<![A-Za-z0-9])0S(?![A-Za-z0-9])/g, 'OS'],
   [/(?<![A-Za-z0-9])0pen(?![A-Za-z])/g, 'Open'],
   [/(?<![A-Za-z])TIT(?![A-Za-z])/g, 'IT'],
+  // 行頭や空白の後の用語に付いた余計な T（「TITIL」「TIEEE」「TIPv4」「TIP 電話」）
+  [/(?<![A-Za-z])T(?=I(?:TIL|EEE|ETF|SMS|Pv\d|P)(?![A-Za-z]))/g, ''],
 ]
 
 function fixOcr(input: string): string {
