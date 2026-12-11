@@ -31,10 +31,10 @@ export function acceptableAnswers(answer: string): string[] {
 export const isCorrectTyping = (input: string, answer: string) =>
   normalizeTyping(input) !== '' && acceptableAnswers(answer).includes(normalizeTyping(input))
 
-/** 選択肢がすべて短い語句の問題（＝答えの用語を打って答えられる問題） */
+/** 選択肢がすべて短い語句の問題（＝答えの用語を打って答えられる問題）。図から選ぶ問題（“図のア”など）は除く */
 function isTermQuestion(q: Question): boolean {
   return q.choices.every(
-    (c) => c.length >= 2 && c.length <= 16 && !/[。、，,=＝\d]/.test(c),
+    (c) => c.length >= 2 && c.length <= 16 && !/[。、，,=＝\d]/.test(c) && !c.startsWith('図の'),
   )
 }
 
