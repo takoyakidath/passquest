@@ -274,7 +274,7 @@ export function SettingsScreen(props: {
           <h2>このアプリについて</h2>
         </div>
         <p className="small">
-          問題は IPA（情報処理推進機構）が公開している「ITパスポート試験 公開問題」です。問題冊子からOCRで起こしたため、誤字を含むことがあります。図表はデータに含まれていません。
+          問題は IPA（情報処理推進機構）が公開している「ITパスポート試験 公開問題」です。問題冊子から文字認識で起こし、公式の正解と照合しています。誤字を含むことがあります。図は問題冊子から切り出したものです。
           <ExternalLink href={OFFICIAL_URL}>公式の公開問題</ExternalLink>
           {' ・ '}
           <a href="/privacy.html">プライバシーポリシー</a>

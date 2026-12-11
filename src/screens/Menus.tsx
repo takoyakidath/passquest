@@ -268,7 +268,7 @@ export function ExamList(props: { history: History; onBack: () => void; onPick: 
         })}
       </ul>
       <p className="note">
-        図表の読み取りが必要な問題などを除いた収録分のみです（各回100問ではありません）。収録問題を全て1回以上正解するとクリアです。
+        各回100問を収録しています。全て1回以上正解するとクリアです。
       </p>
     </main>
   )

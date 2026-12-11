@@ -33,6 +33,15 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // Google Fonts（Noto Sans JP・Material Symbols）も一度読んだらオフラインで使えるようにする
         runtimeCaching: [
+          // 問題の図（約1MB）は全部を先に読まず、一度表示したものをオフライン用に残す
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/figures/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'question-figures',
+              expiration: { maxEntries: 100 },
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/,
             handler: 'StaleWhileRevalidate',

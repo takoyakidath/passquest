@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiAvailable, sendReport, type ReportKind } from './api'
-import { OFFICIAL_URL, type Question } from './data'
+import { type Figure, type Question } from './data'
 import { splitListItems } from './text'
 
 /** Material Symbols（Outlined）のアイコン。飾りなので読み上げない */
@@ -45,20 +45,29 @@ export function QuestionBody({ q }: { q: Question }) {
         </span>
         <span className="tag">{q.field}</span>
       </div>
-      {q.hasFigure && (
-        <div className="nl-alert nl-alert-warning figure-note" role="note">
-          <Icon name="image" fill />
-          <div>
-            <strong className="nl-alert-label">図表あり</strong>
-            この問題の図・表はデータに含まれていません。
-            <ExternalLink href={OFFICIAL_URL}>公式の問題冊子（PDF）</ExternalLink>
-            を参照してください。
-          </div>
-        </div>
-      )}
       <p className="q-text">{splitListItems(q.question)}</p>
+      {q.figure && <QuestionFigure figure={q.figure} />}
       {q.supplement && <pre className="q-supplement">{q.supplement}</pre>}
     </section>
+  )
+}
+
+/** 問題冊子から切り出した図。タップすると原寸で開く */
+function QuestionFigure({ figure }: { figure: Figure }) {
+  const url = `/figures/${figure.src}`
+  return (
+    <figure className="q-figure">
+      <a href={url} target="_blank" rel="noreferrer" aria-label="図を原寸で開く">
+        <img
+          src={url}
+          width={figure.w}
+          height={figure.h}
+          loading="lazy"
+          decoding="async"
+          alt="問題の図（IPA 公開問題の問題冊子より）"
+        />
+      </a>
+    </figure>
   )
 }
 

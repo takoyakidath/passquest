@@ -13,7 +13,11 @@ type RawQuestion = {
   choices: string[]
   answer: number
   has_figure: boolean
+  /** 問題冊子から切り出した図（public/figures 以下のファイル名と画素数） */
+  figure?: Figure
 }
+
+export type Figure = { src: string; w: number; h: number }
 
 export type Question = {
   id: string
@@ -25,6 +29,7 @@ export type Question = {
   choices: string[]
   answer: number
   hasFigure: boolean
+  figure?: Figure
 }
 
 export const EXAMS = [
@@ -42,7 +47,7 @@ export const FIELDS: Field[] = ['ストラテジ系', 'マネジメント系', '
 
 export const CHOICE_LABELS = ['ア', 'イ', 'ウ', 'エ']
 
-/** IPA 公式の公開問題ページ（図表・原文の確認用） */
+/** IPA 公式の公開問題ページ（原文の確認用） */
 export const OFFICIAL_URL =
   'https://www3.jitec.ipa.go.jp/JitesCbt/html/openinfo/questions.html'
 
@@ -58,6 +63,7 @@ export const QUESTIONS: Question[] = (raw as RawQuestion[]).map((q) => ({
   choices: q.choices.map(cleanChoice),
   answer: q.answer,
   hasFigure: q.has_figure,
+  figure: q.figure,
 }))
 
 export const BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]))
